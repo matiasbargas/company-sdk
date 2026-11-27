@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mut-outcome-negation-ignored",
+    "claim": "cap-mem-outcome-001",
+    "file": "packages/memory/src/schema.js",
+    "search": "if (accepts.some(h => h.negated)) return 'overridden';",
+    "replace": "if (false) return 'overridden';",
+    "test": "node packages/memory/tests/run.js"
+  },
+  {
+    "id": "mut-outcome-conflict-picks-override",
+    "claim": "cap-mem-outcome-001",
+    "file": "packages/memory/src/schema.js",
+    "search": "if (affirmedOverride && affirmedAccept) return 'unresolved';",
+    "replace": "if (affirmedOverride && affirmedAccept) return 'overridden';",
+    "test": "node packages/memory/tests/run.js"
+  },
+  {
+    "id": "mut-outcome-outcome-field-first-dropped",
+    "claim": "cap-mem-outcome-001",
+    "file": "packages/memory/src/ingest.js",
+    "search": "raw.outcome = resolveChallengeOutcome(outcomeField || status);",
+    "replace": "raw.outcome = resolveChallengeOutcome(status || outcomeField);",
+    "test": "node packages/memory/tests/run.js"
+  },
+  {
+    "id": "mut-init-no-key-substitution",
+    "claim": "cap-life-init-003",
+    "file": "scripts/init.js",
+    "search": "    result = result.split(`[${key}]`).join(value);",
+    "replace": "    result = result;",
+    "test": "node scripts/lib/test-cap-lifecycle.js"
+  },
+  {
+    "id": "mut-outcome-negated-acceptance-flipped",
+    "claim": "cap-mem-outcome-001",
+    "file": "packages/memory/src/schema.js",
+    "search": "if (accepts.some(h => h.negated)) return 'overridden';",
+    "replace": "if (accepts.some(h => h.negated)) return 'accepted';",
+    "test": "node scripts/lib/test-properties.js"
+  }
+]

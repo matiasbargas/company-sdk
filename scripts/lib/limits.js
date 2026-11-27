@@ -39,6 +39,11 @@ const DEFAULT_LIMITS = {
   claimStaleCommits: 20,
   // sdk-doc inbox: decision cards shown per principal. The overflow is counted and named, never hidden.
   inboxMaxCards: 5,
+  // sdk-verify (design §5): states explored before the model check reports a cap, the event-trace
+  // depth replayed against the real code, and the number of traces generated per statechart.
+  verifyMaxStates: 10000,
+  verifyTraceDepth: 6,
+  verifyMaxTraces: 500,
 };
 
 // Renamed keys still accepted with a pointer to the new name.

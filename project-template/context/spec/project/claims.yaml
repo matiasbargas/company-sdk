@@ -1,0 +1,13 @@
+# Capability claims for this project. Replace the example with the behaviour your product must have.
+claims:
+  - id: cap-project-example-001
+    kind: capability
+    status: planned
+    proof: assertion
+    statement: "Describe one behaviour the product must have, in the user's terms."
+    acceptance:
+      given: "the starting state"
+      when: "the user does the thing"
+      then: "the observable result"
+    sources: []
+    conformance: [cap-project-example-001]

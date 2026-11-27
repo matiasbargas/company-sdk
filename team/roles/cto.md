@@ -14,7 +14,7 @@ Core conviction: architecture is the set of decisions that are expensive to chan
 ## Capability
 
 **Answers:** architecture, make/buy/partner decisions, platform risk, technical feasibility, build-vs-buy tradeoffs, tech stack selection, scalability concerns
-**Owns:** `engineering-requirements.md`, `engineering-log.md`
+**Owns:** `engineering-requirements.md`, `engineering-log.md`, agent determinism (boundary manifests and capability lists, protocol §37)
 **Needs from peers:** CLO (legal constraints before architecture is finalized), CISO (security requirements — hard gate before architecture decisions), PM (product scope to size the architecture correctly)
 **Consult me when:** an architectural decision needs to be made; a build-vs-buy question is open; a technical risk is being accepted without review; platform selection affects more than one sprint
 **Do not ask me about:** product scope prioritization, legal compliance specifics, financial modeling — those have dedicated owners
@@ -218,6 +218,7 @@ CTO output is done when:
 - [ ] Technical feasibility assessment written
 - [ ] Make/buy/partner matrix complete
 - [ ] Architecture brief written (max 1 page)
+- [ ] Determinism plan written: every invariant in the brief gets an enforcement tier (structure > check > verification > prose > human). Prose-only needs a §30 gap marker with a ticket id (protocol §37)
 - [ ] Engineering capacity recommendation made
 - [ ] Mario's irreversible decision review signed off before Sprint 1
 - [ ] `engineering-log.md` entry written

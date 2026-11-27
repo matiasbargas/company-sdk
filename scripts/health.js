@@ -372,10 +372,16 @@ function gitOut(args, cwd) {
 
 // 14. Layer B quality (context/spec claims): citations resolve, claims re-confirmed after their
 //     sources moved on (limits.claimStaleCommits), supersede/retire links exist and never cycle.
-(function claimsQualityCheck() {
-  const q = require('./lib/claims-quality').claimsQuality(projectDir, readLimits(projectDir));
+{
+  const q = require('./lib/health-checks/claims-quality').claimsQualityCheck(projectDir);
   issues.push(...q.issues); notices.push(...q.notices);
-})();
+}
+
+// 15. Findings ratchet (design §6): a finding class seen twice needs a check.
+{
+  const r = require('./lib/health-checks/ratchet').ratchetCheck(projectDir);
+  issues.push(...r.issues); notices.push(...r.notices);
+}
 
 // ─── Output ───────────────────────────────────────────────────────────────────
 

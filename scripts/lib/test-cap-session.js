@@ -689,7 +689,7 @@ function gateProject(name, o = {}) {
   const d = project(mkdir(name), {
     product: o.product !== undefined ? o.product : `# Product\n\n- [ ] Checkout flow\n\n${NON_GOALS}`,
     engineering: o.engineering !== undefined ? o.engineering : `# Engineering\n\n${NON_GOALS}`,
-    history: o.history !== undefined ? o.history : '# History\n\n## Release v2026.Q4.1\n**Made by:** Coordinator\n\n## Mario Gate — irreversible review\n**Made by:** Mario\n**Status:** COMPLETED\n',
+    history: o.history !== undefined ? o.history : '# History\n\n## Release v2026.Q4.1\n**Made by:** Coordinator\n\n## Mario Gate — irreversible review\n**Made by:** Mario\n**Named alternative:** Hand-rolled ledger file — rejected because it duplicates history.md.\n**Reversal cost / trigger:** Moderate; forced by a second company needing isolation.\n### Near Misses\nConsidered a shared sandbox user; dismissed because the runner already isolates per company.\n**Invariants:** context/spec/sdk-core/variables.yaml#ledger + covering test cap-core-ledger-001.\n**Status:** COMPLETED\n',
     sdkrc: o.sdkrc,
   });
   write(d, 'compliance-requirements.md', filledCompliance());
@@ -704,13 +704,15 @@ function gateProject(name, o = {}) {
   const ok = run('gate-check.js', [gateProject('gate-mario-ok'), '--mario']);
   assert(ok.code === 0 && /GATE CLEARED/.test(ok.out) && /✓ {2}Mario \(Chief Engineer\) sign-off: Logged/.test(ok.out) && /—  Discovery gate \(not checked\)/.test(ok.out) && /Sprint 1 can now start\./.test(ok.out), '--mario clears on a COMPLETED Mario Gate entry and skips discovery');
   const cleared = run('gate-check.js', [gateProject('gate-mario-cleared', { history: '# H\n\n## Mario Gate\nStatus: CLEARED\n' }), '--mario']);
-  assert(cleared.code === 0, 'Status: CLEARED also clears the Mario gate');
+  assert(cleared.code === 1 && /missing the review content/.test(cleared.err) && /Status: COMPLETED/.test(cleared.err), 'Status: CLEARED alone does not clear the Mario gate (P1.2)');
+  const full = run('gate-check.js', [gateProject('gate-mario-full', { history: '# H\n\n'+'## Mario Gate — irreversible review\n**Made by:** Mario\n**Named alternative:** Hand-rolled ledger file — rejected because it duplicates history.md.\n**Reversal cost / trigger:** Moderate; forced by a second company needing isolation.\n### Near Misses\nConsidered a shared sandbox user; dismissed because the runner already isolates per company.\n**Invariants:** context/spec/sdk-core/variables.yaml#ledger + covering test cap-core-ledger-001.\n**Status:** COMPLETED\n' }), '--mario']);
+  assert(full.code === 0, 'a complete Mario review with COMPLETED clears the gate');
   const none = run('gate-check.js', [gateProject('gate-mario-none', { history: '# H\n\n## Release\n**Made by:** CEO\n' }), '--mario']);
   assert(none.code === 1 && /Mario gate sign-off not found in history\.md/.test(none.err) && /Sprint 1 cannot start until this gate is cleared\./.test(none.err), 'no Mario Gate entry blocks Sprint 1');
   const pend = run('gate-check.js', [gateProject('gate-mario-pend', { history: '# H\n\n## Mario Gate\n**Status:** In review\n' }), '--mario']);
   assert(pend.code === 1 && /Mario gate status is "In review" — must be COMPLETED/.test(pend.err), 'a non-COMPLETED Mario status blocks');
   const nostat = run('gate-check.js', [gateProject('gate-mario-nostat', { history: '# H\n\n## Mario Gate\nlooked at it\n' }), '--mario']);
-  assert(nostat.code === 0 && /WARNING: Mario Gate entry found in history\.md but no Status field detected/.test(nostat.err), 'a Mario Gate entry without Status warns but does not block');
+  assert(nostat.code === 1 && /missing the review content/.test(nostat.err) && /no Status line/.test(nostat.err), 'a Mario Gate entry without Status or review content blocks (P1.2)');
 }
 
 // @covers cap-sess-gate-002

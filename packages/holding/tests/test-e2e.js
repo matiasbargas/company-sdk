@@ -94,7 +94,8 @@ async function main() {
     t.eq(unsigned.code, 1, 'company with an unratified CHARTER refused');
     const charter = path.join(co, 'CHARTER.md');
     fs.writeFileSync(charter, fs.readFileSync(charter, 'utf8').replace(/Ratified by:\s*_+\s*\(Owner\)\s*on\s*_+/, `Ratified by: ${OWNER} (Owner) on 2026-11-14`));
-    git('commit', '-qam', 'ratify CHARTER');
+    // The generated company carries the Document-First Gate (protocol §35.4, §37.9); a fixture's ratification is exempt with a reason.
+    git('commit', '-qam', 'ratify CHARTER [map-exempt: test fixture ratification]');
     const add = cli(['add-company', co, '--id', 'acme', '--owner', OWNER, ...H]);
     t.eq(add.code, 0, `add-company (${add.err})`);
     const noKill = cli(['grant', '--company', 'acme', '--mission', 'm1', '--appetite', '31136', '--tranches', `${OK_FU},10000`,

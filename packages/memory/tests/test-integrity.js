@@ -211,6 +211,22 @@ Sprint starts tomorrow.
   eq(validateEntry({ type: 'challenge', project: 'x', date: null, summary: 's', challenger: 'M', outcome: 'unresolved' }).length, 0, 'unresolved is a valid outcome');
 }
 
+// @covers cap-mem-outcome-001
+// Negation and conflicting keywords (P1.1): a negated acceptance is an overruling, and text that
+// says both accepted and overridden does not pick a side.
+{
+  const { resolveChallengeOutcome: rco } = require('../src/schema');
+  eq(rco('Not accepted'), 'overridden', '"Not accepted" is overridden, not accepted');
+  eq(rco('was not overridden'), 'unresolved', 'a negated rejection does not establish acceptance');
+  eq(rco('accepted, not overridden'), 'accepted', 'an affirmed acceptance survives a negated rejection');
+  eq(rco('overridden and accepted'), 'unresolved', 'contradictory keywords are unresolved');
+  eq(rco('never rejected'), 'unresolved', 'a negated rejection alone is unresolved');
+  const disagree = parseHistory('# H\n\n## Challenge — Y\n**Date:** 2026-01-02\n**Made by:** Mario\n**Status:** Accepted\n**Outcome:** overruled\n', 'p', { sourceFile: 'history.md' });
+  eq(disagree[0].outcome, 'overridden', 'an Outcome field that disagrees with Status wins');
+  const negStatus = parseHistory('# H\n\n## Challenge — Z\n**Date:** 2026-01-02\n**Made by:** Mario\n**Status:** Not accepted\n', 'p', { sourceFile: 'history.md' });
+  eq(negStatus[0].outcome, 'overridden', 'a Status of "Not accepted" is overridden');
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // B1.4 — provenance envelope; old stores load as unknown, flagged
 // ═════════════════════════════════════════════════════════════════════════════

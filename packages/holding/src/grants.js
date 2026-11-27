@@ -9,7 +9,7 @@
  * Tranche gating itself (what is drawable when) lives in the ledger fold, which calls these.
  */
 
-const PROOF_KINDS = ['verified_surface', 'graduated_cycle', 'owner_approved_ship'];
+const PROOF_KINDS = ['verified_surface', 'graduated_cycle', 'owner_approved_ship', 'capability_conformance'];
 
 // Company-qualified reference (C11 qualifies by companyId): "acme/SURFACE-20261114-x-001",
 // "acme/discovery/2" (a §31 loop/cycle), "acme/implementation/pod-auth/1", "acme/ship-v1".

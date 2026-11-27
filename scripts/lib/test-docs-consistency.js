@@ -56,9 +56,16 @@ const HARNESS = [
   ...walk('.claude/agents'),
   ...walk('project-template'),
   ...walk('docs'),
+  // P1.4: the operating docs under project/ make claims too. Append-only and historical records are
+  // exempt: history.md, bus-log.md, the original brief (idea.md) and area logs / requirements (§17).
+  ...walk('project').filter(p => p.split('/').length === 2 && !/^project\/(history\.md|bus-log\.md|idea\.md)$|-(requirements|log)\.md$/.test(p)),
 ].filter(p => fs.existsSync(path.join(root, p)));
 
 const protocol = read('protocol.md');
+
+// Closed-loop records describe what past iterations shipped; their claims are history, not present
+// behaviour. Only the named sections are exempt, so the live Sprint Closure Ritual stays scanned.
+const HISTORICAL_SECTIONS = { 'project/LOOP.md': ['## What Each Iteration Produced', '## Archived Iterations'] };
 
 // ── 1. Protocol version ────────────────────────────────────────────────────────
 const version = (protocol.match(/^\*\*Version:\*\*\s*(\S+)/m) || [])[1];
@@ -157,6 +164,28 @@ for (const file of walk('team/office/rituals/office')) {
   check(new RegExp(`\\b0?${order} `).test(ritualsReadme), `${file} (order ${order}) is listed in the rituals README`);
 }
 
+// ── 9. Excuse prose (design §3.5, P2.4) ────────────────────────────────────────
+// Workaround language with no ticket id is how a hack becomes convention ("code is memory"). Tight
+// patterns on purpose: the concept words ("temporary mission", "non-goals") are not excuses. Quoted
+// examples and negated lines are exempt, as is any line that names a ticket.
+const EXCUSE = /(?:\bfor now,|\b(?:temporary (?:fix|workaround|solution|hack|shim|measure)|quick fix|(?:do|ship|fix|handle|add) (?:it|this|that) later|release later|in case it comes back|workaround)\b)/i;
+const excuseHits = [];
+// walk() collects markdown only; code comments need the .js files too.
+const walkJs = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(e => {
+  const rel = `${dir}/${e.name}`;
+  if (e.isDirectory()) return e.name === 'node_modules' ? [] : walkJs(rel);
+  return e.name.endsWith('.js') ? [rel] : [];
+});
+const codeFiles = [...walkJs('scripts'), ...walkJs('packages')].filter(f => !f.includes('/tests/') && !/test-[^/]*\.js$/.test(f));
+for (const file of [...codeFiles.map(f => ({ file: f, code: true })), ...HARNESS.map(f => ({ file: f, code: false }))]) {
+  read(file.file).split('\n').forEach((line, i) => {
+    if (file.code && !/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+    if (!EXCUSE.test(line) || /\b(SURFACE-\d{8}-[\w-]+|RT-[\w.-]+)\b/.test(line) || /["'`“”]/.test(line) || /\bnot\b|\bno\b|\bnever\b/i.test(line)) return;
+    excuseHits.push(`${file.file}:${i + 1}`);
+  });
+}
+check(excuseHits.length === 0, `excuse prose without a ticket id: ${excuseHits.slice(0, 5).join(', ')}`, `${excuseHits.length} line(s); name the ticket, or quote the phrase if it is an example`);
+
 // ── 8. Enforcement claims ──────────────────────────────────────────────────────
 // A claim is a sentence asserting that a tool enforces something. It passes if it carries an
 // explicit gap marker, or if a registry entry below maps it to code that exists. New claims fail
@@ -176,16 +205,27 @@ const ENFORCEMENT_CLAIMS = [
   { id: 'limits-validated', claim: /`sdk-health` validates them/, file: 'scripts/health.js', code: /validateLimits\(/ },
   { id: 'charter-review-flag', claim: /flags a review as due/, file: 'scripts/health.js', code: /function charterReviewDue/ },
   { id: 'bus-field-rules', claim: /`sdk-doc bus` rejects/, file: 'scripts/commands/bus.js', code: /SOLUTION_CLASS is required/ },
-  { id: 'document-first-gate', claim: /§35 is enforced/, file: 'scripts/hooks/map-gate.js', code: /--commit-msg/ },
+  { id: 'document-first-gate', claim: /§35 is enforced|Today it is enforced in the SDK repo only/, file: 'scripts/hooks/map-gate.js', code: /--commit-msg/ },
   { id: 'gate-check-blocks', claim: /`sdk-gate-check`(?: --[a-z-]+)? (?:enforces this|fails until)|compliance gates are enforced/, file: 'scripts/gate-check.js', code: /GATE BLOCKED/ },
   { id: 'capability-coverage', claim: /test-capability-coverage\.js` fails the build/, file: 'scripts/lib/test-capability-coverage.js', code: /process\.exit\(failures\.length/ },
+  { id: 'findings-ratchet', claim: /the findings ratchet check/, file: 'scripts/lib/health-checks/ratchet.js', code: /second occurrence|occurred \$\{seen\.count\}/ },
   { id: 'refactor-due', claim: /`sdk-health` reports a refactor discussion/, file: 'scripts/health.js', code: /refactor discussion due/ },
   { id: 'claims-rule-itself', claim: /for example "`sdk-health` flags X"/, file: 'scripts/lib/test-docs-consistency.js', code: /ENFORCEMENT_CLAIMS/ },
 ];
+// P1.4: a gap marker names its ticket (SURFACE-… or RT-…). Legacy markers without one are counted
+// against GAP_ID_BASELINE; the number may fall as markers gain ids, never rise.
+const GAP_ID = /\b(SURFACE-\d{8}-[\w-]+|RT-[\w.-]+)\b/;
+const GAP_ID_BASELINE = 38; // measured 2026-11-26 across HARNESS; lower it as markers gain ids
+let idless = 0;
 const claimHits = new Map(ENFORCEMENT_CLAIMS.map(c => [c.id, 0]));
 for (const file of HARNESS) {
+  const historical = HISTORICAL_SECTIONS[file] || [];
+  let inHistory = false;
   read(file).split('\n').forEach((line, i) => {
+    if (/^## /.test(line)) inHistory = historical.some(h => line.startsWith(h));
+    if (inHistory) return;
     for (const sentence of sentences(line)) {
+      if (GAP.test(sentence) && !GAP_ID.test(sentence)) idless++;
       if (!CLAIM.test(sentence) || GAP.test(sentence)) continue;
       const entry = ENFORCEMENT_CLAIMS.find(c => c.claim.test(sentence));
       check(!!entry, `${file}:${i + 1} enforcement claim is registered in ENFORCEMENT_CLAIMS or marked as a gap`, sentence.trim().slice(0, 160));
@@ -193,6 +233,8 @@ for (const file of HARNESS) {
     }
   });
 }
+check(idless <= GAP_ID_BASELINE, `gap markers without a ticket id: ${idless} (baseline ${GAP_ID_BASELINE}; the count may only fall)`);
+console.log(`  gap markers: ${idless} without a ticket id (baseline ${GAP_ID_BASELINE})`);
 for (const c of ENFORCEMENT_CLAIMS) {
   const src = fs.existsSync(path.join(root, c.file)) ? read(c.file) : '';
   check(c.code.test(src), `enforcement claim "${c.id}" is backed by ${c.file}`);

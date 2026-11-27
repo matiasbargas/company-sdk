@@ -91,3 +91,106 @@ claims:
     statement: "Every `superseded_by` / `retired_by` id names an existing claim in the spec corpus, and supersession links never form a cycle; `sdk-health` names the dangling id or the cycle path."
     sources: [{file: scripts/lib/claims-quality.js}, {file: spec/README.md, section: "Claim schema"}]
     conformance: [cap-sdk-claims-supersede-001]
+
+  - id: cap-sdk-ratchet-001
+    kind: capability
+    status: built
+    statement: "The findings ratchet: each ledger line has a class and a disposition (CHECK with ref, REGISTRY with ref, or UNENCODABLE with revisit_trigger); a class seen twice with no CHECK is a sdk-health error; no ledger is a notice."
+    acceptance:
+      given: "record/ratchet/ledger.jsonl with a repeated class and no CHECK"
+      when: "ratchetCheck runs (sdk-health)"
+      then: "an error names the class and its count; a CHECK in the class clears it"
+    sources:
+      - { file: scripts/lib/health-checks/ratchet.js, lines: "1-60" }
+    conformance: [cap-sdk-ratchet-001]
+
+  - id: cap-sdk-ratchet-002
+    kind: capability
+    status: built
+    statement: "sdk-health check 14 (claims quality) lives in scripts/lib/health-checks/claims-quality.js; health.js does not inline it (refactor watch)."
+    acceptance:
+      given: "health.js after the split"
+      when: "sdk-health runs"
+      then: "the claims-quality notices and issues still appear"
+    sources:
+      - { file: scripts/lib/health-checks/claims-quality.js, lines: "1-20" }
+    conformance: [cap-sdk-ratchet-002]
+
+  - id: cap-sdk-verify-001
+    kind: capability
+    status: built
+    proof: transcript
+    statement: "sdk-verify model-checks every *.statechart.json under project/context/spec: invariants, deadlocks, unreachable states and liveness are reported with the shortest counterexample trace; a statechart with no working adapter fails."
+    acceptance:
+      given: "a statechart with a deadlock, an unreachable state, or an invariant that fails"
+      when: "node scripts/verify.js runs"
+      then: "the finding is named with its trace; exit 1"
+    sources:
+      - { file: scripts/lib/statechart.js, lines: "1-20" }
+    conformance: [cap-sdk-verify-001]
+
+  - id: cap-sdk-verify-002
+    kind: capability
+    status: built
+    proof: transcript
+    statement: "sdk-verify replays generated event traces against the real code via the statechart's adapter; code that accepts an event the model refuses, or reaches a different state, is a divergence. The shipped iteration-cycle model replays clean against sdk-doc iteration."
+    acceptance:
+      given: "iteration-cycle.statechart.json and the real sdk-doc iteration command"
+      when: "node scripts/verify.js runs"
+      then: "0 divergences over the generated traces; re-review of a graduated cycle is refused (§31.4)"
+    sources:
+      - { file: scripts/lib/verify/iteration.adapter.js, lines: "1-40" }
+    conformance: [cap-sdk-verify-002]
+
+  - id: cap-sdk-factory-001
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "sdk-pr-packet (scripts/pr-packet.js) writes the evidence the Owner reads: reversibility class with governance paths, claims diff, verification, diff size. It never commits, pushes or merges."
+    acceptance:
+      given: "a branch with committed changes"
+      when: "node scripts/pr-packet.js --base main"
+      then: "the packet has the four sections and states the Owner merges"
+    sources:
+      - { file: scripts/pr-packet.js, lines: "1-40" }
+    conformance: [cap-sdk-factory-001]
+
+  - id: cap-sdk-factory-002
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "scripts/factory.js starts a per-run worktree on factory/<slug> from main, refuses bad slugs and unstarted runs, and never pushes or merges."
+    acceptance:
+      given: "a slug and no worktree"
+      when: "node scripts/factory.js finish <slug>"
+      then: "refused with exit 1; no push or merge code path"
+    sources:
+      - { file: scripts/factory.js, lines: "1-40" }
+    conformance: [cap-sdk-factory-002]
+
+  - id: cap-sdk-factory-003
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "scripts/factory-triggers.js is report-only: it names fired triggers and the §37.8 preconditions, and reports dispatch BLOCKED until every precondition is verifiably met."
+    acceptance:
+      given: "the repo with P3 and P4 unmet"
+      when: "node scripts/factory-triggers.js"
+      then: "BLOCKED with the unmet preconditions named"
+    sources:
+      - { file: scripts/factory-triggers.js, lines: "1-40" }
+    conformance: [cap-sdk-factory-003]
+
+  - id: cap-sdk-props-001
+    kind: capability
+    status: built
+    proof: property
+    statement: "Parser properties hold over seeded generated inputs: challenge outcome is one of three values; text with no outcome keyword is unresolved; an affirmed or negated keyword resolves as §37.3 F1 states. Each failure prints the seed that reproduces it."
+    acceptance:
+      given: "seeded generators over outcome-keyword token pools"
+      when: "node scripts/lib/test-properties.js runs"
+      then: "every property holds across its cases; a failing case names its seed and input"
+    sources:
+      - { file: scripts/lib/prop.js, lines: "1-40" }
+      - { file: scripts/lib/test-properties.js, lines: "1-40" }
+    conformance: [cap-sdk-props-001]

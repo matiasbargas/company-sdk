@@ -13,6 +13,8 @@
  *   5. `unpinned` = the behaviour exists but no test pins it yet (the inventory's honest debt);
  *      `defect` = a test proved the behaviour differs from the spec (a known bug to fix).
  *      Both are reported, not failed, so the denominator stays true.
+ *   6. (P1.3) A coverage tag in a test file must sit over code that asserts. A tag over code with no
+ *      assert/eq/check call is a label, not a test, and does not count as coverage.
  */
 
 'use strict';
@@ -49,6 +51,41 @@ for (const [id, files] of covers) {
   const isConformanceId = caps.some(c => c.conformance.includes(id));
   check(known.has(id) || isConformanceId, `@covers ${id} (in ${path.relative(root, files[0])}) names an existing capability`);
 }
+
+// Rule 6: the text under a tag runs from the line after it to the next tag line or section banner.
+// A tag in a file's header comment covers the whole file, since its "block" is prose.
+const ASSERTION = /\b(assert|eq|check|ok|throws|rejects|match)\w*\s*\(|\.(assert|eq|deepEq|ok|throws|rejects|match)\w*\s*\(/;
+function tagHasAssertion(file, id) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const tags = lines.map((l, i) => (l.includes(`@covers ${id}`) ? i : -1)).filter(i => i >= 0);
+  // Every occurrence is judged on its own: a second, empty tag must not hide behind a first, good one.
+  return tags.every(tagAt => {
+    if (/^\s*\*/.test(lines[tagAt])) return ASSERTION.test(lines.join('\n'));
+    // Consecutive tag lines share one block: skip past the run, then read until the next tag or banner.
+    let start = tagAt + 1;
+    while (start < lines.length && /@covers /.test(lines[start])) start++;
+    const tail = [];
+    for (let i = start; i < lines.length; i++) {
+      if (/@covers /.test(lines[i]) || /^\s*\/\/ ═/.test(lines[i])) break;
+      tail.push(lines[i]);
+    }
+    return ASSERTION.test(tail.join('\n'));
+  });
+}
+for (const [id, files] of covers) {
+  for (const file of files.filter(f => /\/tests?\/|test-[^/]*\.js$/.test(f) && runsInNpmTest(f))) {
+    check(tagHasAssertion(file, id), `@covers ${id} in ${path.relative(root, file)} tags a block with no assertion`);
+  }
+}
+
+// P2.1 (design §4): a claim may name its expected proof. Unknown kinds fail; built claims without
+// one are a debt line, reported not failed, so the denominator stays honest.
+const PROOF_KINDS = new Set(['transcript', 'assertion', 'property', 'human']);
+for (const c of caps) {
+  if (c.proof !== undefined) check(PROOF_KINDS.has(c.proof), `${c.id} names proof "${c.proof}", which is not one of transcript, assertion, property, human`);
+}
+const noProof = caps.filter(c => c.status === 'built' && !c.proof).length;
+console.log(`  expected-proof debt: ${noProof} built capabilities without a proof: field`);
 
 const pinned = caps.filter(c => c.status === 'built').length;
 const existing = caps.filter(c => ['built', 'unpinned', 'defect'].includes(c.status)).length;

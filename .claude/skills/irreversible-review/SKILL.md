@@ -16,6 +16,7 @@ Template: `team/roles/chief-engineer.md` → Irreversible Decision Review Templa
    - any §29 disagreement attached.
 3. **Run the Platform Primitive Checklist.** Any YES needs a CTO design review now, and Mario reviews every PR that touches it.
 4. **Record near misses:** at least one concern you investigated and dismissed, with the reasoning. If you cannot name one, the review was too shallow; go deeper before signing.
-5. **Sign off:** write `## Mario Gate — <release>` with `Status: COMPLETED` (or `BLOCKED` plus reasons) in `history.md` via the `log-decision` skill. Then run `sdk-gate-check . --mario`.
+4b. **Write the invariants before sign-off:** each irreversible property goes in `context/spec/<slug>/variables.yaml` with a covering test; the review entry names both in its `Invariants:` line. A lifecycle decision also gets a `*.statechart.json`, checked by `sdk-verify`.
+5. **Sign off:** write `## Mario Gate — <release>` with `**Status:** COMPLETED` (or `BLOCKED` plus reasons) in `history.md` via the `log-decision` skill, with the named alternative, reversal cost, near misses and invariants filled in. `sdk-gate-check . --mario` checks that content, not only the status line; a status alone is refused (protocol §37.4).
 
 Commands: use the `sdk-*` bins; inside the SDK repo without `npm link`, run `node scripts/<name>.js`; in a generated project, `$SDK` is `sdkPath` from `./.sdkrc`.

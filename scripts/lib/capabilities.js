@@ -41,7 +41,7 @@ function parseClaims(text, file) {
       continue;
     }
     if (!cur) continue;
-    const field = line.match(/^\s{2,}(kind|status|statement):\s*(.*)$/);
+    const field = line.match(/^\s{2,}(kind|status|statement|proof):\s*(.*)$/);
     if (field) { cur[field[1]] = unquote(field[2]); inConformance = false; continue; }
     const conf = line.match(/^\s{2,}conformance:\s*(.*)$/);
     if (conf) {

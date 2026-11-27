@@ -193,6 +193,7 @@ function reviewIteration(projectDir, o, dryRun) {
 
   const today = new Date().toISOString().slice(0, 10);
   let content = fs.readFileSync(iterPath, 'utf8');
+  if (/^status:\s*"?graduated"?/m.test(content)) fail(`Cycle ${cycle} has already graduated. Graduation is final (protocol.md §31.4): start a new cycle instead.`);
   content = content.replace(/^status:\s*.*$/m, `status: "${o.verdict === 'graduate' ? 'graduated' : 'rework'}"`);
   if (o.verdict === 'graduate') content = content.replace(/^graduated:\s*.*$/m, `graduated: "${today}"`);
   content = replaceSection(content, 'Verdict', o.verdict === 'graduate'
@@ -217,6 +218,7 @@ function graduateIteration(projectDir, o, dryRun) {
   const { cycle, iterPath } = requireExistingCycle(projectDir, o);
   const today = new Date().toISOString().slice(0, 10);
   let content = fs.readFileSync(iterPath, 'utf8');
+  if (/^status:\s*"?graduated"?/m.test(content)) fail(`Cycle ${cycle} has already graduated. Graduation is final (protocol.md §31.4): start a new cycle instead.`);
   content = content.replace(/^status:\s*.*$/m, 'status: "graduated"');
   content = content.replace(/^graduated:\s*.*$/m, `graduated: "${today}"`);
 

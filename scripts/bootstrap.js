@@ -228,6 +228,7 @@ const claudeSettings = {
   hooks: {
     SessionStart: [{ matcher: 'startup|resume|clear|compact', hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'session-start.js')}"` }] }],
     PreToolUse: [{ matcher: 'Edit|Write|NotebookEdit', hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'protect-files.js')}"` }] }],
+    Stop: [{ hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'map-gate.js')}" --stop` }] }],
   }
 };
 ensureDir(path.join(outputDir, '.claude'));

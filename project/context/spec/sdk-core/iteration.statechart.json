@@ -1,0 +1,46 @@
+{
+  "name": "iteration-cycle",
+  "description": "A \u00a731 iteration cycle as sdk-doc iteration drives it: draft, rework, graduated (final).",
+  "adapter": "scripts/lib/verify/iteration.adapter.js",
+  "states": [
+    "draft",
+    "rework",
+    "graduated"
+  ],
+  "initial": "draft",
+  "terminal": [
+    "graduated"
+  ],
+  "events": [
+    "review_graduate",
+    "review_iterate"
+  ],
+  "transitions": [
+    {
+      "from": "draft",
+      "event": "review_graduate",
+      "to": "graduated"
+    },
+    {
+      "from": "draft",
+      "event": "review_iterate",
+      "to": "rework"
+    },
+    {
+      "from": "rework",
+      "event": "review_graduate",
+      "to": "graduated"
+    },
+    {
+      "from": "rework",
+      "event": "review_iterate",
+      "to": "rework"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "state-is-declared",
+      "expr": "state == 'draft' || state == 'rework' || state == 'graduated'"
+    }
+  ]
+}

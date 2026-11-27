@@ -144,6 +144,8 @@ A ticket is done when:
 - [ ] Tests written for the new behavior (not just "it ran")
 - [ ] Code reviewed by the Pod Guardian (Staff Engineer, or an L3+ engineer they delegate to)
 - [ ] Branch/PR ready and green; merged only on EM or Owner instruction (agents do not merge on their own)
+- [ ] Evidence for the PR packet (protocol §37): the capability ids the ticket adds or changes; a before/after CLI transcript for each (stdout, exit code, files written); the new test shown failing with the fix reverted (paste the failing line); the pass counts
+- [ ] Committed without `--no-verify`, `-n` or `-c core.hooksPath`; a gate that blocks a commit is fixed, not bypassed
 - [ ] Acceptance criteria verified by PM (if user-facing)
 - [ ] No known bugs left in the ticket scope
 

@@ -800,3 +800,52 @@ The single-agent B5 verification blocks were re-run as four independent sessions
   - 2 idea-execution claims (001 calibration baseline, 005 drift escalation) are no longer supported by the rewritten `sdd-v2.md`. They are re-cited to `_red-team.md`, where that content now lives.
   - 6 claims are re-pointed to the lines that hold their content (idea-execution 004 and 007; protocol-32 003, 004, 005 and 007).
   - 4 whole-file review citations (protocol-32 011 ×3 and 012) are bounded to their files' actual length.
+
+## SDK-CHANGE — `sdk-update` embedded layout; first SDK sync into axecap (2026-11-18)
+**Made by:** Greg (CEO), Owner-directed · **Release:** v2026.Q2.3 · **Tag:** SDK-CHANGE
+- **Why:** axecap carries the SDK at its project root with a family-office overlay (`team/family-office/roles/`), a trading floor (`team/floor/`), local roles and local skills. `sdk-update` only knew vendored (`<project>/team-sdk/`) and linked (sdk-init) layouts. Run in axecap it would have resolved the project to the parent folder (writing `.claude/` outside the repo) and pruned every file absent from the source, deleting the overlay and the floor.
+- **What changed (`scripts/update.js`):**
+  - New **embedded** layout: a full SDK copy at the cwd (AGENTS.md, protocol.md, scripts/, no team-sdk/). Target and project are the cwd.
+  - The source's git history decides ownership. A target file whose blob the SDK once shipped is updated, or removed when the SDK retired it. A locally edited SDK file is kept and listed with `!` (`--force` takes the SDK version). Files the SDK never shipped are never touched, only counted.
+  - CLAUDE.md and README.md are never synced in this layout. `.sdkrc` gains `update.exclude` (project-relative prefixes) and `roleOverlays`.
+  - All layouts: `packages/` now syncs (the scripts load from it; axecap's stale copy left `sdk-squad` printing an empty activation sequence), `node_modules`/`.git` are never copied, and a folder is pruned only when the source ships it. With no path and no `.sdkrc`, an embedded project uses the SDK running the script.
+- **`scripts/gen-agents.js`:** generated subagents read the `.sdkrc` `roleOverlays` file for their role after the SDK role file; the overlay wins. This lets axecap take `.claude/agents/` without losing the family-office personas.
+- **Evidence:** `cap-life-update-004` (new, built) pins the layout with a git-backed fixture; `npm test` exit 0. In axecap: protocol 4.6 → 4.9, overlay/floor/local files untouched, second run "Already up to date", `CHARTER.md` kept as a real local edit for the Owner.
+- **Open in axecap (Owner):** commit on a dedicated branch; whether to adopt the session/map-gate hooks; two axecap content fixes the SDK doc tests flag (`docs/how-it-works.md` cites the removed `sdk-doc bu-status`; `update-portfolio-position` skill makes an unregistered enforcement claim).
+
+## DECISION-PREP — Verified Change Pipeline designed (protocol §37 draft) (2026-11-26)
+**Made by:** Greg (CEO), with CTO, Mario, Test Engineer and a red-teamer (read-only consultation) · **Release:** v2026.Q2.3 · **Tag:** DECISION-PREP
+- **Owner directive:** "validations and formal verifications across, less work for human until PR time." Owner chose a dependency-free Node model checker over TLA+, and a design doc first, with Phases 1–6 then executed as one push.
+- **Design:** `project/context/intent/verified-change-pipeline/design.md`. Pipeline: spec → build → static → verify → agent review → PR packet → Owner merges. Formal tiers F1 (properties), F2 (`sdk-verify` model-checked statecharts replayed against the code) and F3 (proofs, none today). Findings ratchet (CHECK / REGISTRY / UNENCODABLE). The outer loop opens PRs and never merges (Autonomy Limit 1 unchanged).
+- **Evidence found and re-verified by Greg:** coverage counts tags, not assertions; the Mario gate checks only a heading and status; `LOOP.md:108` claims a ratchet scan that does not exist; the health-checks split deferral lapsed (check 14 inline); the holding session can author its own proofs; generated projects ship no deterministic gate.
+- **Live defect:** `resolveChallengeOutcome` ignores negation ("Not accepted" → accepted, "was not overridden" → overridden). The fix is P1.1. cap-mem-outcome-001 should read `defect` until then.
+- **Dissent on record:** the red-teamer's charter objection to auto-merge is resolved by the Owner keeping the merge. Mario, CTO and Test Engineer reject TLA+/Lean as the default, so formal verification is tiered.
+- **Waiting on the Owner:** design approval, the excuse-word list, and the protocol version (5.0 recommended).
+
+## SDK-CHANGE — Verified Change Pipeline built: protocol §37, protocol 5.0 (2026-11-26)
+**Made by:** Greg (CEO), Owner-directed ("move ahead") · **Release:** v2026.Q2.3 · **Tag:** SDK-CHANGE · **Reversible:** YES (uncommitted; `git` reverts it cleanly)
+- **Design:** `project/context/intent/verified-change-pipeline/design.md`. Protocol bumped to 5.0 and §37 sealed (Verified Change Pipeline, §37.1–37.10).
+- **Phase 1, foundation:**
+  - `resolveChallengeOutcome` is negation-aware. "Not accepted" → overridden; conflicting keywords → unresolved (defect found 2026-11-26, pinned by `cap-mem-outcome-001`).
+  - Mario gate checks content, not just a status line: named alternative, reversal cost, near misses, invariants (`gate-check.js`; `test-cap-session.js` re-pinned).
+  - Coverage gate: a tag over code with no assertion does not count (proved by planting an empty tag).
+  - Repo-wide enforcement-claims scan over the operating docs under `project/`. Gap markers carry ticket ids; legacy markers counted against a baseline of 38 that may only fall. Historical sections of `LOOP.md` exempt.
+  - The false ratchet claim in `LOOP.md` is replaced by the check that exists (`scripts/lib/health-checks/ratchet.js`); check 14 moved to `health-checks/claims-quality.js`.
+  - Holding runner: session may not write `iterations/`, `surfaces/` or `history.md`, nor bypass hooks on commit. New proof kind `capability_conformance`.
+- **Phase 2, ratchet and proof:** `proof:` field on claims, validated and reported as debt. `scripts/lib/mutate.js` (`npm run mutate`) with seeded mutants in `project/context/spec/mutants.json`: 4 of 4 killed. Excuse-prose check (§37.5).
+- **Phase 3, `sdk-verify`:** dependency-free statechart engine (`scripts/lib/statechart.js`, no eval), explorer and trace replay against real code. The shipped model is the §31 iteration cycle.
+  - The model found a real defect: `sdk-doc iteration review` re-opened a graduated cycle, against §31.4. The command now refuses, and replay is clean (0 divergences over 126 traces).
+  - Standalone test files that count failures but never set an exit code: the package runners (`run.js`) do gate, so `npm test` is unaffected. Mutants run through the package runners.
+- **Phase 4, PR packet and outer loop:** `scripts/pr-packet.js`, `scripts/factory.js` (worktree per run; never pushes or merges), `scripts/factory-triggers.js` (report only). Dispatch is BLOCKED: §37.8 precondition 1 (landing path calls `capability_conformance`) and 3 (revert baseline) are unmet.
+- **Phase 5, generated projects:** `sdk-init` installs the Document-First Gate (`.githooks/commit-msg` by absolute path, set after the initial commit) and the Stop reminder; ships `context/spec/project/claims.yaml`. `bootstrap.js` gets the Stop hook too.
+- **Phase 6, roles:** CTO (agent determinism, determinism plan), Mario (ratchet ledger, `Invariants:` field), Engineer (per-ticket evidence; never `--no-verify`), Test Engineer (mutation survivors). Irreversible-review skill step 4b. The §8a example teaches "Logs decisions in history.md".
+- **Honest gaps (return tickets):** RT-s37-prop (property generator not built), RT-s37-registry (ledger seeding and Known Solution Registry rows), RT-s37-landing (the runner does not yet call `capability_conformance`), RT-s37-baseline (revert baseline and office-day runs), RT-s37-ci (scheduled mutation runs; generated projects' own test command), RT-s37-f3 (no machine proofs).
+- **Evidence:** `npm test` exit 0. 1670 docs assertions, 1065 capability assertions, holding 1311, statecharts all hold.
+
+## SDK-CHANGE — return tickets closed: runner landing conformance and parser properties (2026-11-26)
+**Made by:** Greg (CEO), Owner-directed ("continue") · **Release:** v2026.Q2.3 · **Tag:** SDK-CHANGE · **Reversible:** YES (uncommitted)
+- **RT-s37-landing, closed:** a `done` session with a test command is verified by the runner at HEAD (`packages/holding/src/runner/conformance.js`). The extraction runs under the sandbox user, the same `sudo -u` launch the session uses, so session-authored code never runs as the Owner. A red suite makes the run `failed` (`conformance_failed`). With no sandbox, the check is recorded `not_run` and nothing executes. Pinned by `cap-po-conform-001` (`test-conformance.js`, with a sudo shim).
+- **RT-s37-prop, partly closed:** seeded property checks (`scripts/lib/prop.js`, `scripts/lib/test-properties.js`) on the outcome classifier. A flipped negation mutant is killed by the properties. Shrinking is still open under the same ticket.
+- **Coverage gate caught its own author:** the first property test tagged a block with no assertion, and `test-capability-coverage` failed on it. The test now asserts explicitly.
+- **Still open:** RT-s37-registry (ledger seeding and Known Solution Registry rows), RT-s37-baseline (revert baseline and office-day runs need real manual runs), RT-s37-ci (scheduled mutation runs and a generated project's test command need a decision on CI), RT-s37-f3. Dispatch remains BLOCKED on precondition 3 (revert baseline).
+- **Evidence:** `npm test` exit 0; holding suite 1320 passed; capability coverage 1074 passed.

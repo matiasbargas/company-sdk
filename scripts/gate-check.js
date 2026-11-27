@@ -164,10 +164,12 @@ if (runDiscovery && (gateRunClo || gateRunCiso)) {
 // Looks for a Mario sign-off entry in history.md.
 // Expected format (any heading containing "Mario Gate"):
 //   ## Mario Gate ...
-//   ...
-//   Status: COMPLETED
+//   Named alternative: ... / Reversal cost / trigger: ...
+//   ### Near Misses ... (at least one dismissed concern)
+//   Invariants: <variables.yaml path> + covering test
+//   **Status:** COMPLETED
 //
-// The check fails if no such entry exists or if the status is not COMPLETED.
+// The check fails if no such entry exists, if the status is not COMPLETED, or if the review content is missing (P1.2).
 
 if (runMario && gateRunMario) {
   if (!fs.existsSync(historyFile)) {
@@ -192,9 +194,20 @@ if (runMario && gateRunMario) {
       const status       = statusMatch ? statusMatch[1].trim() : null;
 
       if (!status) {
-        warnings.push('Mario Gate entry found in history.md but no Status field detected. Confirm sign-off is complete.');
-      } else if (!status.toUpperCase().includes('COMPLETED') && !status.toUpperCase().includes('CLEARED')) {
+        errors.push('Mario Gate entry found in history.md but it has no Status line. Mario must write "**Status:** COMPLETED" once the review is done.');
+      } else if (!/^COMPLETED\b/i.test(status)) {
         errors.push(`Mario gate status is "${status}" — must be COMPLETED before Sprint 1 starts.\n    To clear: Mario must update the gate entry in history.md with Status: COMPLETED.`);
+      }
+
+      // Status alone is not a review (P1.2). The entry must show the work the review requires.
+      const missing = [];
+      if (!/Named alternative:\s*\S/i.test(marioSection)) missing.push('Named alternative (the option not taken, and why)');
+      if (!/Reversal cost[^:\n]*:\s*\S/i.test(marioSection)) missing.push('Reversal cost / trigger');
+      const nearMisses = marioSection.match(/###?\s*Near Misses[^\n]*\n([\s\S]*)$/i);
+      if (!nearMisses || nearMisses[1].replace(/\s+/g, '').length < 20) missing.push('Near Misses (at least one concern investigated and dismissed, with reasoning)');
+      if (!/Invariants?:\s*\S/i.test(marioSection)) missing.push('Invariants (path to the variables.yaml entry and its covering test)');
+      if (missing.length) {
+        errors.push(`Mario Gate entry in history.md is missing the review content:\n    - ${missing.join('\n    - ')}\n    A status line alone does not clear the gate. Fill these in and re-run gate-check.`);
       }
     }
   }

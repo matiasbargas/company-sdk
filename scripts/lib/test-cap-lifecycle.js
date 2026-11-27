@@ -429,6 +429,53 @@ try {
     assert(self.code === 1 && /Source and target are the same directory/.test(self.err), 'outside a linked project, source == SDK still refuses');
   }
 
+  // @covers cap-life-update-004
+  {
+    // Embedded layout: the project root is an SDK copy (as axecap is) with its own overlays,
+    // local roles and edits mixed in. The source is a git repo whose history tells the two apart.
+    const d = tmp('upd-emb');
+    const src = path.join(d, 'src');
+    const proj = path.join(d, 'proj');
+    const w = (root, rel, c) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), c); };
+    w(src, 'AGENTS.md', '# agents'); w(src, 'protocol.md', '**Version:** 1.0\n'); w(src, 'SDK.md', 'sdk v1');
+    w(src, 'CLAUDE.md', 'sdk claude'); w(src, 'README.md', 'sdk readme');
+    w(src, 'team/roles/cto.md', 'cto v1'); w(src, 'team/roles/edited.md', 'edited v1'); w(src, 'team/roles/retired.md', 'old role');
+    w(src, '.claude/agents/cto.md', 'agent');
+    for (const rel of ['scripts/update.js', 'scripts/lib/next-stub.js']) w(src, rel, read(path.join(SDK, rel)));
+    git(src, 'init', '-q'); git(src, 'add', '-A'); git(src, 'commit', '-qm', 'v1');
+    fs.cpSync(src, proj, { recursive: true, filter: (f) => !f.includes(`${path.sep}.git`) });
+    fs.cpSync(path.join(SDK, 'packages'), path.join(proj, 'packages'), { recursive: true, filter: (f) => !f.includes('node_modules') });
+    w(proj, 'team/family-office/roles/ceo.md', 'overlay'); w(proj, 'team/roles/local-profile.md', 'local');
+    w(proj, 'team/roles/edited.md', 'my edit'); w(proj, 'CLAUDE.md', 'project claude'); w(proj, 'README.md', 'project readme');
+    w(proj, '.sdkrc', JSON.stringify({ sdkPath: src, update: { exclude: ['.claude/output-styles'] }, roleOverlays: ['team/family-office/roles'] }));
+    w(src, 'protocol.md', '**Version:** 2.0\n'); w(src, 'team/roles/cto.md', 'cto v2'); w(src, 'team/roles/edited.md', 'edited v2'); w(src, 'team/roles/new.md', 'new');
+    w(src, '.claude/output-styles/Greg.md', 'greg');
+    w(src, 'packages/lib/index.js', 'lib v2'); w(src, 'packages/lib/node_modules/dep/index.js', 'dep');
+    fs.rmSync(path.join(src, 'team/roles/retired.md'));
+    git(src, 'add', '-A'); git(src, 'commit', '-qm', 'v2');
+    const scriptsDir = path.join(proj, 'scripts');
+    const r = run('update.js', [], { cwd: proj, scriptsDir });
+    const roles = path.join(proj, 'team', 'roles');
+    assert(r.code === 0 && /embedded SDK/.test(r.out) && r.out.includes(`Project: ${fs.realpathSync(proj)}`), `embedded update exits 0 and targets the project root, not its parent — ${r.err.slice(0, 200)}`);
+    assert(read(path.join(roles, 'cto.md')) === 'cto v2' && read(path.join(roles, 'new.md')) === 'new' && /Version:\*\* 2\.0/.test(read(path.join(proj, 'protocol.md'))), 'files the SDK shipped unedited are updated; new SDK files are added');
+    assert(!exists(path.join(roles, 'retired.md')) && /- team\/roles\/retired\.md/.test(r.out), 'an unedited file the SDK retired is removed and listed');
+    assert(read(path.join(roles, 'edited.md')) === 'my edit' && /! team\/roles\/edited\.md/.test(r.out), 'a locally edited SDK file is kept and listed with "!"');
+    assert(read(path.join(proj, 'team/family-office/roles/ceo.md')) === 'overlay' && read(path.join(roles, 'local-profile.md')) === 'local' && /\d+ project-local files/.test(r.out), 'files the SDK never shipped (overlays, local roles) are left alone and counted');
+    assert(read(path.join(proj, 'packages', 'lib', 'index.js')) === 'lib v2' && !exists(path.join(proj, 'packages', 'lib', 'node_modules')) && exists(path.join(proj, 'packages', 'context')), 'packages/ syncs (never node_modules) and project-only packages stay');
+    assert(read(path.join(proj, 'CLAUDE.md')) === 'project claude' && read(path.join(proj, 'README.md')) === 'project readme', 'the project CLAUDE.md and README.md are never synced');
+    assert(exists(path.join(proj, '.claude', 'agents', 'cto.md')) && !exists(path.join(d, '.claude')), 'the .claude harness lands in the project root, never its parent');
+    assert(!exists(path.join(proj, '.claude', 'output-styles')) && /Role overlays .*team\/family-office\/roles/.test(r.out), '.sdkrc update.exclude is honoured and roleOverlays are reported');
+    const again = run('update.js', [], { cwd: proj, scriptsDir });
+    assert(again.code === 0 && /Already up to date/.test(again.out) && /! team\/roles\/edited\.md/.test(again.out), 'a second embedded run changes nothing and still lists the kept edit');
+    const forced = run('update.js', ['--force'], { cwd: proj, scriptsDir });
+    assert(forced.code === 0 && read(path.join(roles, 'edited.md')) === 'edited v2' && read(path.join(roles, 'local-profile.md')) === 'local', '--force takes the SDK version of edited files and still leaves local files alone');
+    // Run from an embedded project with no path and no .sdkrc: the SDK running the script is the source.
+    const bare = path.join(d, 'bare');
+    for (const rel of ['AGENTS.md', 'protocol.md', 'scripts/keep.js']) w(bare, rel, 'x');
+    const viaSdk = run('update.js', ['--dry-run'], { cwd: bare });
+    assert(viaSdk.code === 0 && viaSdk.out.includes(`Source: ${SDK}`) && /embedded SDK/.test(viaSdk.out) && read(path.join(bare, 'AGENTS.md')) === 'x', 'with no path and no .sdkrc, an embedded project updates from the SDK running the script (dry run writes nothing)');
+  }
+
   // ════════════════════════════════════════════════════════════════════ sdk-squad
 
   // @covers cap-life-squad-001

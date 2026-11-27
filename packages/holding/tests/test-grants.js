@@ -24,7 +24,7 @@ const body = (g) => { const { type, actor, idem_key, ...rest } = g; return rest;
   t.eq(validateGrant({ ...body(grant()), tranches: [{ size_fu: 10 }] }).ok, false, 'tranche without a named proof is malformed');
   t.eq(validateGrant({ ...body(grant()), tranches: [{ size_fu: 10, proof: { kind: 'vibes', ref: 'acme/x' } }] }).ok, false,
     'unknown proof kind is malformed');
-  t.deepEq(PROOF_KINDS, ['verified_surface', 'graduated_cycle', 'owner_approved_ship'], 'proof kinds');
+  t.deepEq(PROOF_KINDS, ['verified_surface', 'graduated_cycle', 'owner_approved_ship', 'capability_conformance'], 'proof kinds');
   t.eq(validateGrant({ ...body(grant()), appetite_fu: 299 }).ok, false, 'tranches summing above appetite are malformed');
   const dupRef = body(grant());
   dupRef.tranches[1].proof = { ...dupRef.tranches[0].proof };

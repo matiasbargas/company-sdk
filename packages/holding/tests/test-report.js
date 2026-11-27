@@ -41,6 +41,22 @@ const surface = (id, state) => `---\nsurface:\n  id: ${id}\n  kind: decision\n  
 const iteration = (cycle, status) => `---\nloop: "discovery"\ncycle: ${cycle}\nguardian: "G"\nstatus: "${status}"\n---\n\n## Input\n`;
 const history = (shipId, approver) => `# History\n\nDECISION: Ship ${shipId} to users\nDate: 2026-11-14\nMade by: CEO (AI-assisted)\nDecision: ship ${shipId}\nReversible: YES\nHuman approved by: ${approver}\n`;
 
+// @covers cap-po-proof-004 — capability_conformance: the commit's own suite must pass, extracted clean (P1.6)
+{
+  const repo = makeRepo();
+  const ok = commit(repo, { 'suite.sh': 'exit 0\n' });
+  const bad = commit(repo, { 'suite.sh': 'exit 3\n' });
+  const cc = (cmd) => ({ kind: 'capability_conformance', ref: 'acme/conformance', testCommand: cmd });
+  const pass = verifyProof(repo, 'acme', cc('sh suite.sh'), ok);
+  t.eq(pass.ok, true, 'a commit whose test command exits 0 is a proof');
+  t.eq(pass.sha, ok, 'conformance pinned to the full SHA');
+  t.eq(verifyProof(repo, 'acme', cc('sh suite.sh'), bad).ok, false, 'a commit whose test command fails is not a proof');
+  t.assert(/exit 3/.test(verifyProof(repo, 'acme', cc('sh suite.sh'), bad).reason), 'the reason carries the exit code');
+  t.eq(verifyProof(repo, 'acme', { kind: 'capability_conformance', ref: 'acme/conformance' }, ok).ok, false, 'no testCommand is refused, never assumed');
+  t.eq(git(repo, 'status', '--porcelain'), '', 'checking a proof leaves the repository clean');
+  t.eq(verifyProof(repo, 'acme', { kind: 'capability_conformance', ref: 'beta/conformance', testCommand: 'true' }, ok).ok, false, 'a conformance ref of another company is refused');
+}
+
 // @covers cap-po-proof-001 — a verified §34 surface at a commit SHA is a proof; a non-verified state is not
 {
   const repo = makeRepo();

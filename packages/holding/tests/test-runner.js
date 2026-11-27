@@ -361,6 +361,10 @@ async function main() {
     t.eq(settings.permissions.disableBypassPermissionsMode, 'disable', 'bypass mode disabled');
     t.assert(settings.permissions.defaultMode !== 'bypassPermissions', 'default mode is not bypass');
     t.assert(settings.permissions.deny.some(r => r.includes(s.holdingDir.slice(1))), 'tools are denied the holding directory');
+    // P1.6: the session cannot write its own proof sources, nor bypass hooks on commit (protocol §37).
+    const denied = (needle) => settings.permissions.deny.some(r => r.includes(needle));
+    t.assert(denied('/history.md') && denied('/iterations/**') && denied('/surfaces/**'), 'proof sources (history, iterations, surfaces) are not writable by the session');
+    t.assert(denied('--no-verify') && denied('core.hooksPath') && denied('git -c'), 'hook bypass on commit is denied (--no-verify, -c core.hooksPath)');
     t.assert(settings.hooks.PreToolUse[0].hooks[0].command.includes('landing-hook.js'), 'landing hook wired through PreToolUse');
     for (const bad of [['--dangerously-skip-permissions'], ['--permission-mode', 'bypassPermissions'], ['--allow-dangerously-skip-permissions'], ['--settings', '/tmp/x.json']]) {
       const e = codeOf(() => s.mk({ extraArgs: bad }));

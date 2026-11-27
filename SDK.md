@@ -1,4 +1,4 @@
-<!-- AI BOOTSTRAP — company-sdk v6.0.0 / protocol v4.9 -->
+<!-- AI BOOTSTRAP — company-sdk v6.0.0 / protocol v5.0 -->
 <!-- Read this file first. It is the complete operating context for this project. -->
 <!-- After reading this file, follow the LOAD ORDER below to activate. -->
 
@@ -404,7 +404,7 @@ sdk-init <name> --squad <type> [--type <project-type>] [--idea "..."]
 sdk-resume <project-dir>          # check + gate + next action
 sdk-status <project-dir>          # missions, decisions, activation phrase
 sdk-next <project-dir>            # next activation phrase only
-sdk-update [<sdk-path>]           # sync SDK files into existing project
+sdk-update [<sdk-path>] [--dry-run] [--force]  # sync SDK into a project (vendored, embedded or linked; keeps local edits)
 
 # Documentation
 sdk-doc status <project-dir>      # full current-status.md narrative
@@ -548,4 +548,4 @@ Agent manifest: `AGENTS.md`
 
 ---
 
-*company-sdk · protocol v4.9 · v6.0.0 · MIT*
+*company-sdk · protocol v5.0 · v6.0.0 · MIT*

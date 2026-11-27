@@ -411,6 +411,8 @@ const claudeSettings = {
   hooks: {
     SessionStart: [{ matcher: 'startup|resume|clear|compact', hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'session-start.js')}"` }] }],
     PreToolUse: [{ matcher: 'Edit|Write|NotebookEdit', hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'protect-files.js')}"` }] }],
+    // Layer 2 of the Document-First Gate (protocol §35.4): a reminder at the end of a turn, never a block.
+    Stop: [{ hooks: [{ type: 'command', command: `node "${path.join(sdkRoot, 'scripts', 'hooks', 'map-gate.js')}" --stop` }] }],
   }
 };
 
@@ -568,17 +570,46 @@ if (fs.existsSync(docScript)) {
   }
 }
 
+// ─── 7b. Capability specs (the Feature Map, protocol §37.2) ──────────────────
+// The template copy above takes top-level files only; the spec folder is copied tree-wise.
+const specTemplate = path.join(templateDir, 'context');
+const copyTree = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const src = path.join(dir, e.name);
+    if (e.isDirectory()) copyTree(src);
+    else {
+      const dest = path.join(outputDir, path.relative(templateDir, src));
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      copyAndProcess(src, dest, vars);
+    }
+  }
+};
+if (fs.existsSync(specTemplate)) {
+  copyTree(specTemplate);
+  console.log(`    ✓  context/spec  (starter claims: the project's Feature Map)`);
+}
+
 // ─── 8. Git init + initial commit ────────────────────────────────────────────
 
 if (!skipGit) {
   try {
     const { execSync } = require('child_process');
     execSync('git init', { cwd: outputDir, stdio: 'pipe' });
+    // Layer 1 of the Document-First Gate in this project (protocol §35.4, the generated-project
+    // follow-up): a commit-msg hook that runs the SDK's map-gate by absolute path. Set after the
+    // initial commit so the project's first commit is never blocked by its own gate.
+    const hooksDir = path.join(outputDir, '.githooks');
+    fs.mkdirSync(hooksDir, { recursive: true });
+    const hookFile = path.join(hooksDir, 'commit-msg');
+    fs.writeFileSync(hookFile, `#!/bin/sh\n# Installed by sdk-init (protocol §35.4). Runs the team-sdk Document-First Gate by absolute path.\nexec node "${path.join(sdkRoot, 'scripts', 'hooks', 'map-gate.js')}" --commit-msg "$@"\n`, 'utf8');
+    fs.chmodSync(hookFile, 0o755);
+
     execSync('git branch -m main', { cwd: outputDir, stdio: 'pipe' });
     execSync('git add -A', { cwd: outputDir, stdio: 'pipe' });
     const commitMsg = `feat: initialize ${projectName} with team-sdk\n\nSquad: ${squadType} | Type: ${typeConfig.type} | Release: ${releaseId}${sourceFile ? '\nSource: ' + path.basename(sourceFile) : ''}`;
     execSync(`git commit -m "${commitMsg}"`, { cwd: outputDir, stdio: 'pipe' });
-    console.log(`    ✓  git  ← initialized with initial commit (main branch)`);
+    execSync('git config core.hooksPath .githooks', { cwd: outputDir, stdio: 'pipe' });
+    console.log(`    ✓  git  ← initialized with initial commit (main branch); document-first gate installed (.githooks)`);
   } catch (e) {
     console.log(`    ⚠  git  ← init failed: ${e.message.split('\n')[0]} (non-blocking)`);
   }

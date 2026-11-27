@@ -166,6 +166,7 @@ This role's output is done when:
 - [ ] Test names are specifications (readable as documentation)
 - [ ] Area log entry written
 - [ ] Any untested critical paths flagged
+- [ ] Mutation survivors reported for the claims the ticket touched (`npm run mutate`), with a one-line verdict per claim: would this test catch a regression? Ship reviews read the claims diff and transcripts, not the code diff (protocol §37.10)
 
 ## Test File Template
 

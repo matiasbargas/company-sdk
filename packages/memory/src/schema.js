@@ -97,11 +97,34 @@ function parseAuthor(raw) {
 
 /**
  * Map recorded outcome text to a challenge outcome. No recognisable outcome → `unresolved`.
+ *
+ * A negator in the three words before a keyword flips it: "Not accepted" is overridden, and
+ * "was not overridden" is unresolved (a negated rejection does not establish acceptance).
+ * Text that carries both an accepting and a rejecting keyword is unresolved.
  */
+const OVERRIDE_WORDS = /\b(overridden|overruled|rejected|dismissed|declined)\b/gi;
+const ACCEPT_WORDS = /\b(accepted|approved|upheld|adopted|conceded)\b/gi;
+const NEGATOR = /\b(not|never|no|neither|nor|isn't|wasn't|aren't|weren't|didn't|doesn't)\b/i;
+
+function keywordHits(t, re) {
+  const hits = [];
+  for (const m of t.matchAll(re)) {
+    const before = t.slice(0, m.index).split(/\s+/).filter(Boolean).slice(-3).join(' ');
+    hits.push({ negated: NEGATOR.test(before) });
+  }
+  return hits;
+}
+
 function resolveChallengeOutcome(text) {
   const t = typeof text === 'string' ? text : '';
-  if (/\b(overridden|overruled|rejected|dismissed|declined)\b/i.test(t)) return 'overridden';
-  if (/\b(accepted|approved|upheld|adopted|conceded)\b/i.test(t)) return 'accepted';
+  const overrides = keywordHits(t, OVERRIDE_WORDS);
+  const accepts = keywordHits(t, ACCEPT_WORDS);
+  const affirmedOverride = overrides.some(h => !h.negated);
+  const affirmedAccept = accepts.some(h => !h.negated);
+  if (affirmedOverride && affirmedAccept) return 'unresolved';
+  if (affirmedOverride) return 'overridden';
+  if (affirmedAccept) return 'accepted';
+  if (accepts.some(h => h.negated)) return 'overridden';
   return 'unresolved';
 }
 

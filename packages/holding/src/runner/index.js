@@ -52,6 +52,7 @@ const { buildSettings, buildArgs } = require('./settings');
 const { ENV_ALLOWLIST, baseEnv, checkVersion, buildLaunch, spawnSession, pipeSession } = require('./spawn');
 const { liveEstimate, trackToolUses, hookErrorOf, settleSession } = require('./stream');
 const { resolveSandbox } = require('./sandbox');
+const { landingConformance } = require('./conformance');
 const LD = require('./landing');
 
 const { RunnerError, fail, sha256, TERMINAL_STATES } = S;
@@ -214,6 +215,7 @@ function createLocalRunner(opts = {}) {
       firstRun: !LD.hasCompletedRealRun(runsDir, run.company), limitSec: firstRunLimitSec, normalMs: landingTimeoutMs });
     run.landingTimeoutMs = deadline.ms;
     run.capFu = availableFu;
+    run.sandbox = sandbox || null;
     run.spentFu = 0;
     run.freezeFlag = path.join(dir, 'FROZEN');
     if (fs.existsSync(freezeFlag)) S.syncFreezeFlag(run.freezeFlag, true, now);
@@ -258,7 +260,15 @@ function createLocalRunner(opts = {}) {
     active.delete(run);
     busy.delete(run.company);
     S.releaseLock(lockFile(run.company), run.id);
-    const { state, fields } = settleSession({ ledger, run, code, signal, spawnErr, companyPath: companies.get(run.company).path });
+    const companyPath = companies.get(run.company).path;
+    let { state, fields } = settleSession({ ledger, run, code, signal, spawnErr, companyPath });
+    // §37.8 precondition 1: a session that finishes done is verified at its landed commit, by the
+    // runner, under the sandbox user. A red suite is not a landed run.
+    if (state === 'done' && run.record.test_command) {
+      const conformance = landingConformance({ sandbox: run.sandbox, repo: companyPath, testCommand: run.record.test_command, sudoBin: opts.sudoBin });
+      fields = { ...fields, conformance };
+      if (conformance.status === 'failed') { state = 'failed'; fields = { ...fields, terminal_reason: 'conformance_failed', error: conformance.reason }; }
+    }
     setState(run, state, { ...fields, ended_at: now() });
     settle(run);
     pump();

@@ -39,6 +39,8 @@ const realRoots = (p) => [...new Set([p, fs.realpathSync(p)])];
  *   deny:  file tools on the holding directory; Bash naming the holding path or sdk-holding
  *          (defence in depth — a tripwire, not a barrier: D7's OS user is the barrier).
  *          Edit/Write/MultiEdit/NotebookEdit on <company>/.git/** and <company>/.claude/**.
+ *          Writes to the proof sources (iterations/, surfaces/, history.md) and any commit that
+ *          bypasses hooks (--no-verify, -n, -c core.hooksPath) (P1.6).
  * defaultMode stays `default`; bypass is disabled; the landing hook runs on every PreToolUse.
  */
 function buildSettings({ holdingDir, companyPath, model, stateFile, testCommand, statusFiles = ['current-status.md'], hookRuntime }) {
@@ -54,6 +56,16 @@ function buildSettings({ holdingDir, companyPath, model, stateFile, testCommand,
   for (const co of realRoots(companyPath)) {
     for (const dir of ['.git', '.claude']) for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']) deny.push(`${tool}(/${co}/${dir}/**)`);
   }
+  // P1.6 (protocol §37): the session may not write what its own proofs read, nor bypass the hooks
+  // that gate its commits. Deny rules win over the allow prefixes above.
+  for (const co of realRoots(companyPath)) {
+    for (const tool of ['Edit', 'Write', 'MultiEdit', 'NotebookEdit']) {
+      for (const p of ['iterations', 'surfaces', 'project/iterations', 'project/surfaces', 'history.md', 'project/history.md']) {
+        deny.push(`${tool}(/${co}/${p}${p.endsWith('.md') ? '' : '/**'})`);
+      }
+    }
+  }
+  deny.push('Bash(*--no-verify*)', 'Bash(*core.hooksPath*)', 'Bash(git -c *)', 'Bash(git commit -n*)', 'Bash(git commit * -n*)');
   for (const r of realRoots(holdingDir)) {
     for (const tool of ['Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit']) deny.push(`${tool}(/${r}/**)`);
     deny.push(`Bash(*${r}*)`);

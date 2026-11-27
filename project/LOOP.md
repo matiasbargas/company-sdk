@@ -105,7 +105,7 @@
 Every iteration closes with this sequence, in order. No release is marked complete until all steps are done.
 
 1. **sdk-validate** — advisory doc health check. Fix any blockers before tagging.
-2. **sdk-health** — staleness + validate + manifest + .sdkrc + ratchet pattern scan. The ratchet scan output (protocol.md Section 24) is appended to `engineering-log.md` under this sprint's entry. RATCHET-CANDIDATE items go to Mario for registry review.
+2. **sdk-health** — staleness + validate + manifest + .sdkrc + the findings ratchet check (`scripts/lib/health-checks/ratchet.js`, protocol.md §24). A finding class seen twice in `record/ratchet/ledger.jsonl` with no CHECK disposition is an error. Mario owns the ledger and the dispositions.
 3. **EM retrospective input** — what slowed the team, what process change would help, what tech debt was introduced this sprint.
 4. **Coordinator session close** — `current-status.md` canonical block written. Next activation phrase confirmed.
 5. **Release tag** — `sdk-ship <project-dir> <release-id>` only after steps 1–4 are complete.

@@ -232,6 +232,30 @@ claims:
     sources: [{file: intent/portfolio-orchestrator/discovery-synthesis.md, section: "§36 draft v0.2, 7. Guardrails"}]
     conformance: [cap-po-grant-003]
 
+  - id: cap-po-proof-004
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "A `capability_conformance` proof holds only when the commit's own test command exits 0 in a clean extraction of that commit; it refuses a missing testCommand and leaves the repository untouched (P1.6)."
+    acceptance:
+      - given: "a commit whose suite exits 3, and a commit whose suite exits 0"
+        when: "verifyProof runs with capability_conformance and a testCommand"
+        then: "the failing commit is refused with the exit code; the passing commit holds; git status stays clean"
+    sources: [{file: src/proofs.js, section: "CHECKERS.capability_conformance"}]
+    conformance: [cap-po-proof-004]
+
+  - id: cap-po-conform-001
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "The runner re-verifies a session that finishes done: the landed commit's test command runs under the sandbox user in a clean extraction; a red suite fails the run (conformance_failed); with no sandbox the check is recorded as not_run and nothing executes (§37.8, P1)."
+    acceptance:
+      - given: "a done session whose HEAD suite exits 3, under a sandbox"
+        when: "the run finalizes"
+        then: "the run is failed with conformance_failed; a green suite passes; without a sandbox nothing runs"
+    sources: [{file: src/runner/conformance.js, section: "landingConformance"}]
+    conformance: [cap-po-conform-001]
+
   - id: cap-po-proof-003
     kind: capability
     status: built

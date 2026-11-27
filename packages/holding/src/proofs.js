@@ -12,6 +12,12 @@
  *                        front-matter `cycle: N` and `status: graduated` (§31)
  *   owner_approved_ship  ref company/<ship-id>            history.md or project/history.md has a
  *                        DECISION block naming <ship-id> with a signed `Human approved by:` line (§6)
+ *   capability_conformance ref company/conformance        the commit S, extracted to a clean directory
+ *                        (git archive; nothing is written to the repo), passes the run's test command
+ *                        (`testCommand`, set by the runner, never by the session). P1.6: the runner
+ *                        re-runs the suite at the landed SHA. Limit: the suite is the commit's own,
+ *                        so a session that edits tests can pass them; the governance deny list
+ *                        (protocol §37) is what stops that, not this check alone.
  *
  * Revert (cap-po-proof-003): walking the first `windowCommits` commits after the proof SHA on
  * HEAD's history, the first commit where the proof no longer holds is a revert; a proof SHA that
@@ -19,7 +25,10 @@
  * are not reverts. Git is only ever read here (rev-parse, show, rev-list, merge-base).
  */
 
-const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync, spawnSync } = require('child_process');
 
 class ProofError extends Error {
   constructor(code, message) { super(`${code}: ${message}`); this.code = code; }
@@ -66,8 +75,25 @@ function localSegments(companyId, ref) {
   return { rest };
 }
 
-// Each checker: (repo, sha, segments) → { ok, file?, reason }
+// Each checker: (repo, sha, segments, named) → { ok, file?, reason }
 const CHECKERS = {
+  capability_conformance(repo, sha, rest, named) {
+    if (rest.length !== 1 || rest[0] !== 'conformance') return { ok: false, reason: 'a conformance ref is company/conformance' };
+    const cmd = named.testCommand;
+    if (typeof cmd !== 'string' || !cmd.trim()) return { ok: false, reason: 'no testCommand set for this proof; the runner must supply one' };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'holding-conformance-'));
+    try {
+      const archive = execFileSync('git', ['-c', `safe.directory=${repo}`, '-C', repo, 'archive', sha], { maxBuffer: 256 * 1024 * 1024 });
+      const untar = spawnSync('tar', ['-x', '-C', dir], { input: archive });
+      if (untar.status !== 0) return { ok: false, reason: `could not extract ${sha.slice(0, 12)}` };
+      const run = spawnSync('/bin/sh', ['-c', cmd], { cwd: dir, timeout: 600000, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, CI: '1' } });
+      if (run.error && run.error.code === 'ETIMEDOUT') return { ok: false, reason: `${cmd} timed out at ${sha.slice(0, 12)}` };
+      if (run.status !== 0) return { ok: false, reason: `${cmd} failed at ${sha.slice(0, 12)} (exit ${run.status})` };
+      return { ok: true, reason: `${cmd} passed at ${sha.slice(0, 12)}` };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  },
   verified_surface(repo, sha, rest) {
     if (rest.length !== 1) return { ok: false, reason: 'a surface ref is company/<SURFACE-ID>' };
     const id = rest[0];
@@ -138,7 +164,7 @@ function checkAt(repo, companyId, named, sha) {
   if (!checker) return { ok: false, reason: `unknown proof kind ${JSON.stringify(named && named.kind)}` };
   const seg = localSegments(companyId, named.ref);
   if (seg.reason) return { ok: false, reason: seg.reason };
-  return checker(repo, sha, seg.rest);
+  return checker(repo, sha, seg.rest, named);
 }
 
 /** Check a named proof at a revision (default HEAD). Returns { ok, sha, file?, reason }. */

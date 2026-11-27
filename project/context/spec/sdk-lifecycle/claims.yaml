@@ -277,7 +277,7 @@ claims:
   - id: cap-life-update-002
     kind: capability
     status: built
-    statement: "Run as <project>/team-sdk/scripts/update.js, `sdk-update <src>` syncs top-level SDK files and protocol/, team/, scripts/, project-template/ into <project>/team-sdk/ (added/updated), removes target files that no longer exist in the source, syncs the .claude harness into the project root, never touches project-level files, reports counts and the protocol version; a repeat run reports 'Already up to date'; --dry-run writes nothing; with no path it reads ./.sdkrc sdkPath."
+    statement: "Run as <project>/team-sdk/scripts/update.js, `sdk-update <src>` syncs top-level SDK files and protocol/, team/, scripts/, packages/ (never node_modules), project-template/ into <project>/team-sdk/ (added/updated), removes target files that no longer exist in the source, syncs the .claude harness into the project root, never touches project-level files, reports counts and the protocol version; a repeat run reports 'Already up to date'; --dry-run writes nothing; with no path it reads ./.sdkrc sdkPath."
     acceptance:
       given: "a vendored <project>/team-sdk/ and a source SDK"
       when: "update.js <src> [--dry-run]; then again; then with ./.sdkrc only"
@@ -299,6 +299,19 @@ claims:
       - { file: scripts/update.js, lines: "93-118" }
       - { file: scripts/init.js, lines: "476-487" }
     conformance: [cap-life-update-003]
+
+  - id: cap-life-update-004
+    kind: capability
+    status: built
+    statement: "Run from an embedded project (a full SDK copy at the project root: AGENTS.md, protocol.md, scripts/, no team-sdk/ subfolder), `sdk-update` targets the project root and uses the source's git history to tell SDK files from project files: a file whose content the SDK once shipped is updated or, if retired, removed; a locally edited SDK file is kept and listed with '!' (--force overwrites it); files the SDK never shipped (role overlays, local roles, local scripts) are never touched and are counted; CLAUDE.md and README.md are never synced; .sdkrc update.exclude prefixes are skipped; the .claude harness lands in the project root."
+    fixed_note: "2026-11-18: before this mode, an embedded project (axecap) ran as vendored: the project resolved to its parent folder (harness written outside the project) and the prune step deleted every file absent from the source, including team/family-office/ and team/floor/."
+    acceptance:
+      given: "an embedded project copied from SDK v1 with an overlay, a local role, a local edit and a project CLAUDE.md/README.md; the git source then moves to v2 (one file updated, one retired, one added)"
+      when: "cd <p> && node scripts/update.js; again; again with --force"
+      then: "'embedded SDK' mode; Project is <p>; v2 files land; retired file removed; edited file kept and listed '!'; overlay and local role untouched and counted; CLAUDE.md/README.md untouched; no .claude outside <p>; excluded path not written; second run 'Already up to date'; --force takes the SDK version"
+    sources:
+      - { file: scripts/update.js, lines: "104-215" }
+    conformance: [cap-life-update-004]
 
   # ──────────────────────────────────────────────────────────────── sdk-squad (scripts/squad.js)
 
