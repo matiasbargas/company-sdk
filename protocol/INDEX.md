@@ -29,7 +29,7 @@ Load one section by number (`protocol/NN-*.md`) instead of the whole of `protoco
 | §21 | Operations Map | [21-operations-map.md](21-operations-map.md) | 31 |
 | §22 | Bus Log | [22-bus-log.md](22-bus-log.md) | 24 |
 | §23 | Session Memory | [23-session-memory.md](23-session-memory.md) | 19 |
-| §24 | The Halloway Ratchet Doctrine | [24-the-halloway-ratchet-doctrine.md](24-the-halloway-ratchet-doctrine.md) | 86 |
+| §24 | The Halloway Ratchet Doctrine | [24-the-halloway-ratchet-doctrine.md](24-the-halloway-ratchet-doctrine.md) | 100 |
 | §25 | TAG Field — Semantic Metadata on Bus Messages | [25-tag-field-semantic-metadata-on-bus-messages.md](25-tag-field-semantic-metadata-on-bus-messages.md) | 29 |
 | §26 | Kill Log — Cross-Project Judgment Corpus | [26-kill-log-cross-project-judgment-corpus.md](26-kill-log-cross-project-judgment-corpus.md) | 26 |
 | §27 | Negative Scope — Explicit Non-Goals | [27-negative-scope-explicit-non-goals.md](27-negative-scope-explicit-non-goals.md) | 7 |

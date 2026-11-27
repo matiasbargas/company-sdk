@@ -19,6 +19,8 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { ratchetCheck } = require('./lib/health-checks/ratchet');
+const { readLimits } = require('./lib/limits');
+const { measure } = require('./lib/revert-baseline');
 
 const root = path.resolve(__dirname, '..');
 const argv = process.argv.slice(2);
@@ -40,6 +42,15 @@ if (argv.includes('--mutate')) {
   for (const l of m.stdout.split('\n').filter(l => /SURVIVED/.test(l))) triggers.push({ trigger: 'surviving mutant', ticket: l.trim() });
 }
 const ratchet = ratchetCheck(root);
+// §37.7 freeze: the live agent revert rate above limits.factoryRevertFreeze stops dispatch.
+const lim = readLimits(root);
+const live = measure(root, { window: lim.factoryFixupWindow });
+if (live.revert_rate !== null && lim.factoryRevertFreeze !== null && live.revert_rate > lim.factoryRevertFreeze) {
+  triggers.push({ trigger: 'revert freeze', ticket: `agent revert rate ${(100 * live.revert_rate).toFixed(2)}% is above limits.factoryRevertFreeze ${(100 * lim.factoryRevertFreeze).toFixed(2)}%` });
+}
+const office = require('./lib/office-day-runs').stability(root, 10);
+const baselineFile = path.join(root, 'project', 'record', 'metrics', 'revert-baseline.json');
+const baseline = fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')) : null;
 for (const i of ratchet.issues) triggers.push({ trigger: 'ratchet', ticket: i });
 
 // §37.8 preconditions. Each is either verifiable here or reported as unmet.
@@ -62,8 +73,8 @@ const landing = ['packages/holding/src/runner/index.js', 'packages/holding/src/r
 const preconditions = [
   { id: 'P1 runner re-verifies at the landed SHA', met: /landingConformance\(/.test(landing) && /state === 'done'/.test(landing), note: 'the finish path verifies done runs at HEAD under the sandbox user' },
   { id: 'P2 the session cannot author its own proofs', met: denysProofSources(), note: 'the runner settings it would launch deny writes to iterations/, surfaces/ and history.md' },
-  { id: 'P3 revert baseline over at least 20 manual runs', met: false, note: 'no baseline recorded yet (findRevert covers proofs only)' },
-  { id: 'P4 office-day stable across 10 manual runs', met: false, note: 'no run record yet' },
+  { id: `P3 revert baseline over at least ${lim.factoryBaselineMinCommits} agent commits`, met: !!baseline && baseline.agent_commits >= lim.factoryBaselineMinCommits, note: baseline ? `recorded ${baseline.measured_at.slice(0, 10)}: ${baseline.agent_commits} agent commits, revert ${(100 * baseline.revert_rate).toFixed(2)}%, fix-up ${(100 * baseline.fixup_rate).toFixed(2)}%; live revert ${(100 * (live.revert_rate || 0)).toFixed(2)}%` : 'no baseline recorded (node scripts/lib/revert-baseline.js --write project/record/metrics/revert-baseline.json)' },
+  { id: 'P4 office-day stable across 10 runs', met: office.stable, note: `${office.runs} runs recorded; last ${office.considered}: ${office.distinct_dates} distinct dates, ${office.errored.length} with errors (record with scripts/lib/office-day-runs.js --record)` },
 ];
 const allMet = preconditions.every(p => p.met);
 

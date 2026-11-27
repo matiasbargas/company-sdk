@@ -237,7 +237,7 @@ console.log(`  ✓ .claude/settings.json`);
 
 // Write .sdkrc — persists SDK source path for sdk-update
 const sdkrcPath = path.join(outputDir, '.sdkrc');
-fs.writeFileSync(sdkrcPath, JSON.stringify({ sdkPath: sdkRoot, limits: require('./lib/limits').DEFAULT_LIMITS }, null, 2) + '\n', 'utf8');
+fs.writeFileSync(sdkrcPath, JSON.stringify({ sdkPath: sdkRoot, gates: { coverage: `node "${path.join(sdkRoot, 'scripts', 'lib', 'test-capability-coverage.js')}" --project .`, verify: `node "${path.join(sdkRoot, 'scripts', 'verify.js')}" --project .` }, limits: require('./lib/limits').DEFAULT_LIMITS }, null, 2) + '\n', 'utf8');
 console.log(`  ✓ .sdkrc  (SDK path persisted for sdk-update)`);
 
 printNextStub(outputDir);

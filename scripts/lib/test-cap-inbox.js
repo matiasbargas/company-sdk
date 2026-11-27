@@ -269,6 +269,7 @@ const bound = (b) => `BOUNDARY: ${b}`;
   const sv = run([d, 'answer', sc.id, '--for', 'ana', '--decision', 'pass', '--reason', 'Postgres matches our ops skills']);
   const surf = read(d, 'surfaces/SURFACE-20261101-db-001.md');
   assert(sv.code === 0 && /### Verification — human:ana \(\d{4}-\d{2}-\d{2}, via sdk-doc inbox\)\n\*\*Verdict:\*\* pass\n- Postgres matches/.test(surf), 'a surface card is answered with a verification block for the roster slot');
+  assert(/Answered by: ana \(self-asserted; unsigned until the B5 identity model\)/.test(surf), 'the stamp records the principal as self-asserted, never as a verified identity');
   assert(/LOOP-PROVENANCE: SURFACE-20261101-db-001 \+ SHA256\([0-9a-f]{64}\)/.test(surf) && new RegExp(`Card: ${sc.id}`).test(surf), 'the verification block carries §34.2 provenance');
   assert(/state: under-verification/.test(surf), 'answering never moves the surface state');
   const ana2 = inbox(d, ['--for', 'ana']);

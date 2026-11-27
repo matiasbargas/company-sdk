@@ -59,5 +59,17 @@ assert(findSectionEnd(doc, 13) === doc.length, 'Last section ends at EOF');
   assert(missing === null, 'findSection returns null for missing');
 }
 
+// Level-aware and headings-only (ratchet F-112/F-168): "## Pending" never resolves to another
+// role's "### Pending", and a body line that reads "Pending" is not a heading.
+{
+  const lines = ['# T', '', 'Pending work is listed below.', '', '## Active', '- a', '', '### Pending', '- other role', '', '## Pending', '- mine', ''];
+  assert(findSectionIndex(lines, '## Pending') === 10, '"## Pending" resolves to the level-2 heading only');
+  assert(findSectionIndex(lines, 'Pending') === 7, 'an unqualified name takes the first heading, never a body line');
+  assert(findSectionIndex(lines, '## Active > ### Pending') === 7, '"Parent > Child" addresses the child inside its parent');
+  assert(findSectionIndex(lines, '#### Pending') === -1, 'a level that does not exist is not found');
+  assert(findSection(lines.join('\n'), '## Pending').content === '## Pending\n- mine\n', 'findSection returns the right section body');
+  assert(require('../../../scripts/lib/doc-utils').findSectionIndex === findSectionIndex, 'doc-utils uses this implementation, not a copy');
+}
+
 console.log(`  ${passed} passed, ${failed} failed`);
 module.exports = { passed, failed };

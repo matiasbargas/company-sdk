@@ -14,6 +14,8 @@ function answer(projectDir, id, opts) {
   // Free text lands in markdown records as one line behind a field prefix, so it can never sit in a
   // marker position; closedIds() only trusts the stamped block's own marker line (see answered()).
   const oneLine = (v) => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim() : '');
+  // --for is an assertion, not an identity: nothing here can verify who ran the command (ratchet
+  // class self-asserted-identity). Every stamp says so until the B5 identity model signs answers.
   const principal = oneLine(opts.for) || 'Owner';
   const decision = oneLine(opts.decision);
   const reason = oneLine(opts.reason);
@@ -40,7 +42,7 @@ function answer(projectDir, id, opts) {
 
   if (c._target === 'surface') {
     const file = c._extra.file;
-    const body = `### Verification — ${slot} (${date}, via sdk-doc inbox)\n**Verdict:** ${decision.toLowerCase()}\n- ${reason}\n- Card: ${c.id} · Answered by: ${principal} · Commit: ${commit}`;
+    const body = `### Verification — ${slot} (${date}, via sdk-doc inbox)\n**Verdict:** ${decision.toLowerCase()}\n- ${reason}\n- Card: ${c.id} · Answered by: ${principal} (self-asserted; unsigned until the B5 identity model) · Commit: ${commit}`;
     const prev = fs.readFileSync(file, 'utf8');
     fs.appendFileSync(file, `${prev.endsWith('\n') ? '' : '\n'}\n${stamp(c._extra.surfaceId, body)}`, 'utf8');
     console.log(`✓ Verification block for ${c._extra.slot} appended to ${c.source.path} (state unchanged; the author reconciles per §34.3)`);
@@ -55,7 +57,7 @@ function answer(projectDir, id, opts) {
     return;
   }
   const file = path.join(projectDir, 'history.md');
-  const body = `## Inbox decision — ${question.slice(0, 90)}\n**Date:** ${date}\n**Made by:** ${principal} (via sdk-doc inbox)\n**Card:** ${c.id}\n**Source:** ${src}\n**Boundary:** ${label}\n**Dissent shown:** ${dissent}\n**Decision:** ${decision}\n**Reason:** ${reason}\n**Commit:** ${commit}`;
+  const body = `## Inbox decision — ${question.slice(0, 90)}\n**Date:** ${date}\n**Made by:** ${principal} (via sdk-doc inbox; self-asserted, unsigned)\n**Card:** ${c.id}\n**Source:** ${src}\n**Boundary:** ${label}\n**Dissent shown:** ${dissent}\n**Decision:** ${decision}\n**Reason:** ${reason}\n**Commit:** ${commit}`;
   const prev = readIf(file) || '';
   fs.appendFileSync(file, `${prev && !prev.endsWith('\n') ? '\n' : ''}\n${stamp(c.id, body)}`, 'utf8');
   console.log(`✓ Decision appended to history.md (card ${c.id})`);

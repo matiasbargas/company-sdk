@@ -3,7 +3,10 @@
 /**
  * verify.js — sdk-verify: model-check every statechart in the spec, then replay it against the code.
  *
- *   node scripts/verify.js [--mermaid] [--only <name>]
+ *   node scripts/verify.js [--mermaid] [--only <name>] [--project <dir>]
+ *
+ * --project <dir>: a generated project; statecharts under <dir>/context/spec, adapters resolved
+ * from <dir> (§37.9).
  *
  * For each *.statechart.json under project/context/spec: explore the model (invariants, deadlocks,
  * unreachable states, liveness), generate event traces, and replay them against the adapter. A
@@ -17,8 +20,9 @@ const fs = require('fs');
 const path = require('path');
 const sc = require('./lib/statechart');
 
-const root = path.resolve(__dirname, '..');
 const argv = process.argv.slice(2);
+const projectArg = argv.includes('--project') ? argv[argv.indexOf('--project') + 1] : null;
+const root = projectArg ? path.resolve(projectArg) : path.resolve(__dirname, '..');
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
 const mermaid = argv.includes('--mermaid');
 
@@ -33,10 +37,10 @@ function find(dir, out = []) {
 }
 
 const { readLimits } = require('./lib/limits');
-const lim = readLimits(root);
+const lim = readLimits(projectArg ? root : path.resolve(__dirname, '..'));
 const opts = { maxStates: lim.verifyMaxStates, depth: lim.verifyTraceDepth, maxTraces: lim.verifyMaxTraces };
 
-const files = find(path.join(root, 'project', 'context', 'spec'));
+const files = find(projectArg ? path.join(root, 'context', 'spec') : path.join(root, 'project', 'context', 'spec'));
 let failures = 0;
 if (!files.length) console.log('  sdk-verify: no statecharts found');
 for (const file of files) {

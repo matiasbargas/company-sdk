@@ -4,8 +4,9 @@
  * prop.js — seeded property checks, dependency-free (design §5 F1, protocol §37.3).
  *
  * forAll(name, gen, property, { cases, seed }) runs `cases` generated inputs. Each case has its own
- * seed, printed on failure, so `gen(seedOf(case))` reproduces the exact input. No shrinking yet:
- * a failing input is reported as generated.
+ * seed, printed on failure, so `gen(seedOf(case))` reproduces the exact input. A failing string
+ * input is shrunk (drop whole tokens, then single characters) to the smallest input that still
+ * fails; both the original and the shrunk input are reported.
  */
 
 function rng(seed) {
@@ -32,6 +33,42 @@ function stringGen(tokens, { maxTokens = 8 } = {}) {
   };
 }
 
+const fails = (property, input) => {
+  try { const res = property(input); return !(res === true || res === undefined); } catch (_) { return true; }
+};
+
+/** Smallest input that still fails. Lists drop elements, then shrink each string; strings drop
+ *  whitespace tokens, then single characters, to a fixpoint. */
+function shrink(property, input) {
+  if (Array.isArray(input)) {
+    let best = input;
+    for (let progress = true; progress;) {
+      progress = false;
+      for (let i = 0; i < best.length && !progress; i++) {
+        const cand = [...best.slice(0, i), ...best.slice(i + 1)];
+        if (fails(property, cand)) { best = cand; progress = true; }
+      }
+    }
+    return best.map(x => (typeof x === 'string' ? shrink((v) => property(best.map(y => (y === x ? v : y))), x) : x));
+  }
+  if (typeof input !== 'string') return input;
+  let best = input;
+  let progress = true;
+  while (progress) {
+    progress = false;
+    const tokens = best.split(/(\s+)/).filter(t => t !== '');
+    for (let i = 0; i < tokens.length && !progress; i++) {
+      const cand = [...tokens.slice(0, i), ...tokens.slice(i + 1)].join('').trim();
+      if (cand.length < best.length && fails(property, cand)) { best = cand; progress = true; }
+    }
+    for (let i = 0; i < best.length && !progress; i++) {
+      const cand = best.slice(0, i) + best.slice(i + 1);
+      if (fails(property, cand)) { best = cand; progress = true; }
+    }
+  }
+  return best;
+}
+
 function forAll(name, gen, property, { cases = 200, seed = 1 } = {}) {
   const failures = [];
   for (let i = 0; i < cases; i++) {
@@ -40,9 +77,9 @@ function forAll(name, gen, property, { cases = 200, seed = 1 } = {}) {
     let ok, detail;
     try { const res = property(input); ok = res === true || res === undefined; detail = res && res !== true ? res : ''; }
     catch (e) { ok = false; detail = `threw ${e.message}`; }
-    if (!ok) { failures.push({ caseSeed, input, detail }); if (failures.length >= 3) break; }
+    if (!ok) { failures.push({ caseSeed, input, shrunk: shrink(property, input), detail }); if (failures.length >= 3) break; }
   }
   return { name, cases, failures };
 }
 
-module.exports = { rng, pick, int, stringGen, forAll };
+module.exports = { rng, pick, int, stringGen, forAll, shrink };

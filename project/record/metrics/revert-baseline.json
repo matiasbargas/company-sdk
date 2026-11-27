@@ -1,0 +1,11 @@
+{
+  "measured_at": "2026-11-27T18:15:14.662Z",
+  "head": "568090e2fcd44bcb7700d319921dd5e61a105cb2",
+  "window": 5,
+  "commits": 122,
+  "agent_commits": 117,
+  "reverted": 0,
+  "revert_rate": 0,
+  "fixups": 15,
+  "fixup_rate": 0.1282051282051282
+}

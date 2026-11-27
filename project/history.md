@@ -858,3 +858,26 @@ The single-agent B5 verification blocks were re-run as four independent sessions
 - **Pinned what was only checked by hand:** `sdk-init` installs the commit gate (executable hook, absolute SDK path, `core.hooksPath`) and the starter claims (`test-cap-lifecycle.js`).
 - **`sdk-health` caught four bad citations in my own new claims** (paths not from the repo root; line ranges past end of file). Fixed: 329/329 resolve.
 - **Still open:** RT-s37-registry (older history mining, Known Solution Registry rows), RT-s37-baseline, RT-s37-ci, RT-s37-prop (shrinking), RT-s37-f3.
+
+## SDK-CHANGE — §37 return tickets closed; two live defects fixed; CI added (2026-11-27)
+**Made by:** Greg (CEO), Owner-directed ("continue until all is done"), with Mario mining the ledger · **Release:** v2026.Q2.3 · **Tag:** SDK-CHANGE · **Reversible:** YES
+- **RT-s37-prop, closed:** properties now cover the outcome classifier, the map-gate classifier (exempt wins inside the map dir; mapTouched exactly when a map file is staged; order-independent) and the history parser. Failing inputs shrink, for strings and lists.
+  - One property failed on its first run because I misread §35: exempt paths are scoped to the map directory. I corrected the property, not the code.
+- **RT-s37-ci, closed:**
+  - `.github/workflows/verify.yml` (read-only permissions): `npm test` on push and PR, gate mutants on PRs, full mutation weekly.
+  - Generated projects get `.sdkrc` `gates.coverage` and `gates.verify` (both with `--project .`), green on a fresh project and pinned in the lifecycle test.
+- **RT-s37-baseline, closed with real data:** `scripts/lib/revert-baseline.js` over this repo's history counts 117 agent commits (Co-Authored-By trailer): 0 reverted, 15 fix-ups (12.82%) within 5 commits. Recorded in `project/record/metrics/revert-baseline.json`. Limits `factoryBaselineMinCommits` (20), `factoryRevertFreeze` (2%), `factoryFixupWindow` (5). The outer loop freezes on the live revert rate.
+- **P4 (office-day stability) is measurable, not met:** `scripts/lib/office-day-runs.js` records each run; the office-day skill now records. It needs 10 error-free runs on distinct dates, and none exist yet, so dispatch stays BLOCKED on P4 alone.
+- **RT-s37-registry, closed:**
+  - Mario mined `history.md` from 2026-04-06 on: 70 rows (F-101–F-170) appended, every CHECK ref verified to exist.
+  - The ledger holds 85 findings in 55 classes, and no repeated class lacks a check.
+  - The §24 Known Solution Registry is replaced with 20 rows, each pointing at real code (paths and symbols verified). The trivial sorting and string-normalisation rows are dropped.
+- **RT-s37-f3:** rewritten as a rule with a bar (proof cost below the test campaign it replaces; property fits a stated invariant), not a pending gap.
+- **Live defects found by the mining and fixed:**
+  - F-168: `packages/context` `findSectionIndex` still had the level-blind lookup (`## Pending` returned another role's `### Pending`) that was fixed only in `doc-utils`. Now one implementation in the package; doc-utils re-exports it.
+  - F-169: two role-to-domain maps disagreed; "Director of Design" mapped to engineering because "director" contains "cto"; unknown roles fell silently to engineering. Now one registry: aliases (Greg, Mario), whole-word and unambiguous partial match, unknown → `general`, and `sdk-doc decision` warns.
+  - F-171 (class self-asserted-identity): `sdk-doc inbox answer --for <principal>` stamped "Answered by: Owner" into surface verification blocks without any way to verify who ran it. The stamp now labels the principal self-asserted and unsigned. That is a truthful label, not identity: the B5 identity model is the real fix and is waiting on the Owner.
+  - F-104: the approved but never-built `sanitize.js` (NN-1 structure, NN-5 required fields) is recorded as superseded by the `packages/protocol` validator and Bus schema and the `packages/memory` entry schema, all tested.
+- **New ratchet check:** workflows may not add machine paths. The 12 sealed workflows that have one are listed by name, and the list may only shrink.
+- **Open by design, not by omission:** F-102 (doc.js root boundary; due before a second company), F-170 (ops.js hour thresholds; due at the ops.js split), P4 (needs 10 real office-day runs), and B5 identity (needs the Owner's signature).
+- **Evidence:** `npm test` exit 0; `npm run gates` 6/6 killed.

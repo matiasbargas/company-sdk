@@ -71,7 +71,11 @@ console.log('\n  test-roles.js');
 
 // ── Unknown role falls back to engineering ───────────────────────────────
 {
-  eq(inferDomain('unknown-role'), 'engineering', 'Unknown role domain fallback');
+  eq(inferDomain('unknown-role'), 'general', 'Unknown role maps to general, never silently to engineering (F-169)');
+  eq(resolveRole('Director of Design'), null, '"director" does not match "cto": whole-word partial match only');
+  eq(resolveRole('Mario') && resolveRole('Mario').key, 'chief-engineer', 'Mario is a stable alias for chief-engineer');
+  eq(resolveRole('Greg') && resolveRole('Greg').key, 'ceo', 'Greg is a stable alias for ceo');
+  eq(resolveRole('officer'), null, 'an ambiguous partial match resolves to nothing, not the first hit');
   eq(inferLogFile('unknown-role'), 'engineering-log.md', 'Unknown role logFile fallback');
 }
 

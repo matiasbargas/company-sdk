@@ -488,6 +488,11 @@ fs.writeFileSync(sdkrcPath, JSON.stringify({
   projectName,
   sdkPath: sdkRoot,
   type: typeConfig.type,
+  // §37.9: the gates this project runs against its own spec, by absolute path to the SDK.
+  gates: {
+    coverage: `node "${path.join(sdkRoot, 'scripts', 'lib', 'test-capability-coverage.js')}" --project .`,
+    verify: `node "${path.join(sdkRoot, 'scripts', 'verify.js')}" --project .`,
+  },
   // Tunable amounts (protocol.md §16.1). null = no cap — the default.
   limits: require('./lib/limits').DEFAULT_LIMITS
 }, null, 2) + '\n', 'utf8');

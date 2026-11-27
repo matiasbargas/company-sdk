@@ -84,25 +84,28 @@ const ACTIVATION_ORDER = Object.freeze([
  * Handles: 'cto', 'CTO', 'Chief Engineer', 'Mario', 'mario', etc.
  * Returns the role entry or null.
  */
+// Stable role aliases (CLAUDE.md: Greg and Mario are role aliases, not spawn names).
+const ALIASES = { greg: 'ceo', mario: 'chief-engineer' };
+
 function resolveRole(input) {
   if (!input) return null;
-  const normalized = input.toLowerCase().trim();
+  const normalized = String(input).toLowerCase().trim();
 
-  // Direct key match
+  // Direct key match, then a stable alias
   if (ROLES[normalized]) return { key: normalized, ...ROLES[normalized] };
+  if (ALIASES[normalized]) return { key: ALIASES[normalized], ...ROLES[ALIASES[normalized]] };
 
   // Title match (case-insensitive)
   for (const [key, role] of Object.entries(ROLES)) {
     if (role.title.toLowerCase() === normalized) return { key, ...role };
   }
 
-  // Partial match in title (e.g., 'engineer' matches 'Chief Engineer', 'Staff Engineer', etc.)
-  // Return first match — caller should use specific keys for precision
-  for (const [key, role] of Object.entries(ROLES)) {
-    if (role.title.toLowerCase().includes(normalized)) return { key, ...role };
-  }
-
-  return null;
+  // Partial match on whole words of a title, and only when exactly one role matches. "director"
+  // must not match "cto", and an ambiguous word resolves to nothing rather than to the first hit
+  // (ratchet F-169: no silent fallthrough).
+  const word = new RegExp(`(^|\\W)${normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\W|$)`);
+  const hits = Object.entries(ROLES).filter(([, role]) => word.test(role.title.toLowerCase()));
+  return hits.length === 1 ? { key: hits[0][0], ...hits[0][1] } : null;
 }
 
 /**
@@ -112,7 +115,7 @@ function resolveRole(input) {
  */
 function inferDomain(role) {
   const resolved = resolveRole(role);
-  return resolved ? resolved.domain : 'engineering';
+  return resolved ? resolved.domain : 'general';
 }
 
 /**

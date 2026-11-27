@@ -13,13 +13,13 @@ A change names the capability ids it adds or changes. A claim may name its expec
 
 ### 37.3 Formal tiers
 
-- **F1, invariants and properties.** Every parser and classifier carries invariant tests. `resolveChallengeOutcome` is negation-aware and pinned by `cap-mem-outcome-001`. Seeded property checks run on the parsers (`scripts/lib/prop.js`, `scripts/lib/test-properties.js`); shrinking a failing input is not yet built (RT-s37-prop).
+- **F1, invariants and properties.** Every parser and classifier carries invariant tests. `resolveChallengeOutcome` is negation-aware and pinned by `cap-mem-outcome-001`. Seeded property checks run on the outcome classifier, the map-gate classifier and the history parser (`scripts/lib/prop.js`, `scripts/lib/test-properties.js`). A failing input is shrunk to its smallest failing form, and the report carries both, with the seed that reproduces it.
 - **F2, model-checked lifecycles.** Each lifecycle has a `*.statechart.json` beside its claims. `scripts/verify.js` (`sdk-verify`) explores it (invariants, deadlock, unreachable states, liveness) and replays generated event traces against the real code through the statechart's adapter. Code that accepts an event the model refuses is a divergence. The shipped model is the §31 iteration cycle; re-review of a graduated cycle is refused under §31.4.
-- **F3, machine proofs.** None today. A pure algorithm that earns one gets a return ticket, not a claimed proof (RT-s37-f3).
+- **F3, machine proofs.** Used when a pure algorithm earns one: the proof costs less than the test campaign it replaces, and the property fits in a stated invariant. No module meets that bar today, so no proof is claimed.
 
 ### 37.4 Findings ratchet
 
-A Mario, Guardian, Staff Engineer or red-team finding is recorded in `record/ratchet/ledger.jsonl` with one disposition: `CHECK <ref>`, `REGISTRY <ref>`, or `UNENCODABLE <reason>; <revisit trigger>`. A finding class seen twice with no `CHECK` raises an error in the health report (`scripts/lib/health-checks/ratchet.js`). Mario owns the ledger. The ledger holds the 2026-11-26 findings with their dispositions; mining older `history.md` corrections and the Known Solution Registry rows is not yet built (RT-s37-registry).
+A Mario, Guardian, Staff Engineer or red-team finding is recorded in `record/ratchet/ledger.jsonl` with one disposition: `CHECK <ref>`, `REGISTRY <ref>`, or `UNENCODABLE <reason>; <revisit trigger>`. A finding class seen twice with no `CHECK` raises an error in the health report (`scripts/lib/health-checks/ratchet.js`). Mario owns the ledger. The ledger holds every review finding mined from `history.md` since 2026-04-06, each with its disposition, and the Known Solution Registry (§24) lists the repo's deterministic solutions by file.
 
 ### 37.5 Excuses are not prose
 
@@ -38,15 +38,15 @@ Workaround language without a ticket id in code comments, and in harness prose, 
 The loop may dispatch work only when every precondition is verifiably met:
 1. The runner re-verifies a done session at its landed commit: the run's test command executes in a clean extraction of HEAD under the sandbox user (`packages/holding/src/runner/conformance.js`). A red suite fails the run (`conformance_failed`). Without a sandbox the check is recorded as `not_run`, and such a run does not count as verified.
 2. The session cannot author its own proofs. The runner settings deny writes to `iterations/`, `surfaces/` and `history.md`, and deny commits that bypass hooks (`--no-verify`, `-n`, `-c core.hooksPath`). Built, and pinned by `test-runner.js`.
-3. A revert baseline over at least 20 manual runs. Not yet measured (RT-s37-baseline). The runner's `findRevert` covers proofs only.
-4. Office-day output stable across 10 manual runs. Not yet measured (RT-s37-baseline).
+3. A revert baseline over at least `limits.factoryBaselineMinCommits` agent commits (commits carrying a `Co-Authored-By: Claude` trailer): `scripts/lib/revert-baseline.js --write project/record/metrics/revert-baseline.json` records the revert rate (git reverts) and the fix-up rate (a `fix` commit touching the same files within `limits.factoryFixupWindow`). The outer loop freezes when the live revert rate exceeds `limits.factoryRevertFreeze`.
+4. Office-day output stable across 10 runs: each run is recorded with `scripts/lib/office-day-runs.js --record`, and the last 10 must fall on distinct dates with no errors.
 
-Until 1 and 3 are met, `factory-triggers.js` reports `dispatch: BLOCKED`.
+Until every precondition is met, `factory-triggers.js` reports `dispatch: BLOCKED`.
 
 ### 37.9 Generated projects
 
-`sdk-init` and `sdk-bootstrap` install the Document-First Gate in each new repo: a `commit-msg` hook in `.githooks/` that runs `scripts/hooks/map-gate.js` by absolute path (set after the initial commit, so the first commit is never blocked by its own gate), and the Stop reminder in `.claude/settings.json`. Every generated project starts with `context/spec/project/claims.yaml`. Wiring a generated project's own test command to the coverage gate is not yet built (RT-s37-ci).
+`sdk-init` and `sdk-bootstrap` install the Document-First Gate in each new repo: a `commit-msg` hook in `.githooks/` that runs `scripts/hooks/map-gate.js` by absolute path (set after the initial commit, so the first commit is never blocked by its own gate), and the Stop reminder in `.claude/settings.json`. Every generated project starts with `context/spec/project/claims.yaml`. Its `.sdkrc` names two gates by absolute path, `gates.coverage` (the coverage gate with `--project .`) and `gates.verify` (`sdk-verify --project .`); both run green on a fresh project.
 
 ### 37.10 Mutation testing
 
-`scripts/lib/mutate.js` (`npm run mutate`) plants one change per mutant in a copy of the tree and runs the test that claims the behaviour. A surviving mutant is a test to strengthen, or an `UNENCODABLE` disposition. Mutants live in `project/context/spec/mutants.json`. Gate mutants (`"gate": true`, run with `npm run gates`) each plant one violation a static gate must catch: excuse prose, an empty coverage tag, an id-less gap marker, an unregistered enforcement claim, a statechart deadlock, a Mario gate that skips its content checks. They run at PR time (`pr-packet.js --run-tests`, `factory.js finish`) and in the outer loop, where a survivor is a trigger. A gate that stops catching its planted violation does not pass silently. Full mutation runs are not in `npm test`, and scheduling them weekly is not yet built (RT-s37-ci).
+`scripts/lib/mutate.js` (`npm run mutate`) plants one change per mutant in a copy of the tree and runs the test that claims the behaviour. A surviving mutant is a test to strengthen, or an `UNENCODABLE` disposition. Mutants live in `project/context/spec/mutants.json`. Gate mutants (`"gate": true`, run with `npm run gates`) each plant one violation a static gate must catch: excuse prose, an empty coverage tag, an id-less gap marker, an unregistered enforcement claim, a statechart deadlock, a Mario gate that skips its content checks. They run at PR time (`pr-packet.js --run-tests`, `factory.js finish`) and in the outer loop, where a survivor is a trigger. A gate that stops catching its planted violation does not pass silently. Full mutation runs are not in `npm test`. CI (`.github/workflows/verify.yml`, read-only permissions) runs `npm test` on every push and PR to `main`, the gate mutants on PRs, and the full mutation run weekly.

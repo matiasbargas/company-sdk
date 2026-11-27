@@ -13,5 +13,6 @@ Rituals: `team/office/rituals/README.md` and `office/01-…05-*.md` (the sources
 3. **Honour the README's "Honest gaps".**
    - Surface Sweep only reports; it does not advance verification.
    - Retro firing is a deliberate PM or Owner act. Report owed retros, and do not fire them.
-4. **Finish with `sdk-health`**, and put its result in the day report.
-5. **Report:** what moved, what is stalled (and who owns it), and which decisions need a human.
+4. **Record the run:** save the orchestrator's return as JSON and run `node scripts/lib/office-day-runs.js --record <file>`. Ten error-free runs on distinct dates are protocol §37.8 precondition 4; nothing else counts them.
+5. **Finish with `sdk-health`**, and put its result in the day report.
+6. **Report:** what moved, what is stalled (and who owns it), and which decisions need a human.

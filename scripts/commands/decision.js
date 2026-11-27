@@ -13,6 +13,9 @@ module.exports = function cmdDecision({ filePath, opts, dryRun }) {
   const rationale = opts.rationale || '\u2014';
   const reversible = opts.reversible || 'unknown';
   const domain = opts.domain || inferDomain(opts['made-by']);
+  if (!opts.domain && !require('../../packages/protocol/src/roles').resolveRole(opts['made-by'])) {
+    console.error(`  ⚠  "${opts['made-by']}" is not a known role; domain set to "general". Pass --domain to choose one.`);
+  }
   const affects = opts.affects || '\u2014';
 
   // YAML frontmatter structured entry (protocol v4.3)

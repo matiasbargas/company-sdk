@@ -13,12 +13,31 @@
  * @returns {number} Line index, or -1 if not found
  */
 function findSectionIndex(lines, heading) {
-  const normalizedHeading = heading.toLowerCase().replace(/^#+\s*/, '').trim();
-  for (let i = 0; i < lines.length; i++) {
-    const lineNorm = lines[i].toLowerCase().replace(/^#+\s*/, '').trim();
-    if (lineNorm === normalizedHeading) {
-      return i;
-    }
+  // Headings only, and level-aware: "## Pending" never resolves to "### Pending" (harness review,
+  // batch 1). "## Parent > Child" addresses a child inside its parent. The single implementation:
+  // scripts/lib/doc-utils.js re-exports this one (ratchet F-168, duplicate-implementation-drift).
+  const parts = String(heading).split(/\s+>\s+/);
+  let from = 0;
+  let to = lines.length;
+  let idx = -1;
+  for (const part of parts) {
+    idx = findHeadingInRange(lines, part, from, to);
+    if (idx === -1) return -1;
+    from = idx + 1;
+    to = findSectionEnd(lines, idx);
+  }
+  return idx;
+}
+
+function findHeadingInRange(lines, heading, from, to) {
+  const hashes = heading.trim().match(/^(#+)\s/);
+  const wantLevel = hashes ? hashes[1].length : 0;
+  const wantText = heading.toLowerCase().replace(/^#+\s*/, '').trim();
+  for (let i = from; i < to; i++) {
+    const level = getSectionLevel(lines[i]);
+    if (level === 0) continue;
+    if (wantLevel && level !== wantLevel) continue;
+    if (lines[i].toLowerCase().replace(/^#+\s*/, '').trim() === wantText) return i;
   }
   return -1;
 }
@@ -68,4 +87,4 @@ function findSection(content, heading) {
   };
 }
 
-module.exports = { findSectionIndex, getSectionLevel, findSectionEnd, findSection };
+module.exports = { findSectionIndex, findHeadingInRange, getSectionLevel, findSectionEnd, findSection };

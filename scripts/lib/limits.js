@@ -44,6 +44,12 @@ const DEFAULT_LIMITS = {
   verifyMaxStates: 10000,
   verifyTraceDepth: 6,
   verifyMaxTraces: 500,
+  // Outer-loop dispatch (protocol §37.8): agent commits a revert baseline needs before it counts,
+  // the revert rate above which the loop freezes itself, and the commits after an agent commit in
+  // which a `fix` commit touching the same files counts as its fix-up.
+  factoryBaselineMinCommits: 20,
+  factoryRevertFreeze: 0.02,
+  factoryFixupWindow: 5,
 };
 
 // Renamed keys still accepted with a pointer to the new name.

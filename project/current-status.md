@@ -1,6 +1,6 @@
 # Current Status
-**Last updated:** 2026-11-26
-**Updated by:** Greg (CEO): Verified Change Pipeline design (§37 draft)
+**Last updated:** 2026-11-27
+**Updated by:** Greg (CEO): §37 return tickets closed, live defects fixed, CI added
 **Release:** v2026.Q2.3 · **Protocol:** v5.0 (§37 Verified Change Pipeline sealed) (§30 enforcement-claims rule, work-based staleness; §16.1 limits, §2 timing; §31 restored; §32 + §34 + §35 sealed; §33 reserved for SDLC state machine, draft)
 
 > This is the first file you read when resuming work. It tells you exactly where the team is right now and what the next action is. If this file is out of date, the team is flying blind.
@@ -20,7 +20,7 @@
 | **Harness** (Greg style, hooks, skills, generated agents, protocol split) | All 6 batches shipped | `history.md` → "Harness review" |
 | **CHARTER v0.2** (Precedence, Autonomy Limits, review every 10 iterations) | **DRAFT**: not binding until the Owner signs | `CHARTER.md` |
 | **Tier 1 @team-sdk extraction** | Done | Active Missions |
-| **Verified Change Pipeline** (protocol §37, protocol 5.0) | **BUILT** Phases 1–6 plus runner landing conformance, uncommitted on `main`; dispatch BLOCKED on the revert baseline (RT-s37-baseline) | `history.md` → 2026-11-26; `context/intent/verified-change-pipeline/design.md` |
+| **Verified Change Pipeline** (protocol §37, protocol 5.0) | **BUILT**; all §37 return tickets closed. Dispatch BLOCKED only on P4: 10 recorded office-day runs (run the office-day skill daily) | `history.md` → 2026-11-26; `context/intent/verified-change-pipeline/design.md` |
 | **`sdk-update` embedded layout** (SDK-at-root projects with overlays, e.g. axecap) | **Built**, pinned by `cap-life-update-004`; axecap synced to protocol 4.9 (uncommitted there) | `history.md` → 2026-11-18 |
 
 **Standing rules now in force:**

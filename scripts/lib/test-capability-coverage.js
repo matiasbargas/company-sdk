@@ -23,9 +23,14 @@ const fs = require('fs');
 const path = require('path');
 const { loadCapabilities, findCovers } = require('./capabilities');
 
-const root = path.resolve(__dirname, '..', '..');
-const specRoot = path.join(root, 'project', 'context', 'spec');
-const testScript = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts.test;
+// Default: the SDK repo itself. `--project <dir>`: a generated project (§37.9), whose spec lives in
+// <dir>/context/spec and whose tests are any test files in the project (no package.json needed).
+const argv = process.argv.slice(2);
+const projectArg = argv.includes('--project') ? argv[argv.indexOf('--project') + 1] : null;
+const root = projectArg ? path.resolve(projectArg) : path.resolve(__dirname, '..', '..');
+const specRoot = projectArg ? path.join(root, 'context', 'spec') : path.join(root, 'project', 'context', 'spec');
+const pkgFile = path.join(root, 'package.json');
+const testScript = !projectArg && fs.existsSync(pkgFile) ? JSON.parse(fs.readFileSync(pkgFile, 'utf8')).scripts.test : '';
 
 let passed = 0;
 const failures = [];
@@ -33,13 +38,15 @@ const check = (c, n) => { if (c) passed++; else failures.push(n); };
 
 const caps = loadCapabilities(specRoot);
 const known = new Set(caps.map(c => c.id));
-const covers = findCovers([path.join(root, 'scripts'), path.join(root, 'packages')]);
+const scanRoots = projectArg ? [root] : [path.join(root, 'scripts'), path.join(root, 'packages')];
+const covers = findCovers(scanRoots.filter(r => fs.existsSync(r)));
 const runsInNpmTest = (file) => {
   const rel = path.relative(root, file).split(path.sep).join('/');
+  if (projectArg) return !rel.includes('node_modules/') && /(^|\/)(tests?\/|test-[^/]*\.[cm]?[jt]s$|[^/]*\.(test|spec)\.[cm]?[jt]s$)/.test(rel);
   return testScript.includes(rel) || /^packages\/[^/]+\/tests\//.test(rel);
 };
 
-check(caps.length > 0, 'at least one capability spec exists under project/context/spec');
+check(caps.length > 0, `at least one capability spec exists under ${path.relative(root, specRoot) || '.'}`);
 for (const c of caps.filter(c => c.status === 'built')) {
   check(c.conformance.length > 0, `${c.id} (built) lists at least one conformance id`);
   for (const id of c.conformance) {

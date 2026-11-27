@@ -66,12 +66,26 @@ This registry is maintained by Mario. Any task class listed here is Level 3 by d
 
 | Task class | Known solution | Owner |
 |---|---|---|
-| Alphabetical / lexicographic sorting | `sort` with `lower-case` key | Mario |
-| Date comparison and ordering | ISO 8601 parse + numeric compare | CTO |
-| Schema validation | JSON Schema / Zod / equivalent | Staff Engineer |
-| String normalization (case, whitespace) | Standard library functions | Staff Engineer |
-| Version comparison | semver library | CTO |
-| Requirements file status counting | File parse + regex count | EM |
+| Date comparison and ordering | ISO 8601 parse + numeric compare. Staleness is not a date problem: use `commitsSince` in `scripts/lib/activity.js` | CTO |
+| Schema validation | The in-repo validators: `validateCatalog` (`packages/context/src/catalog.js`), the Bus schema and validator in `packages/protocol`, `validateEntry` in `packages/memory` | Staff Engineer |
+| Release-id comparison | `canonicalReleaseId` in `scripts/pre-tag.js` (ids are `vYYYY.QN.N`, not semver) | CTO |
+| Requirements and status tables | `scripts/lib/project-state.js`: read tables by header, never by column position or a private regex | Staff Engineer |
+| Markdown section addressing | `findSectionIndex` in `packages/context/src/markdown.js`: headings only, level-aware, `## Parent > Child` | Staff Engineer |
+| Atomic JSON state write | `writeJsonAtomic` in `packages/holding/src/runner/state.js` | Staff Engineer |
+| Canonical JSON and content hash | `canonicalize` / `sha256Hex` in `packages/holding/src/canonical.js` | Mario |
+| Append-only, hash-chained, idempotent event log | `openLedger` in `packages/holding/src/ledger.js` | Mario |
+| Path containment under a root | `safePath` / `safeReadFile` in `packages/context/src/file-resolver.js`; `slug` in `scripts/commands/iteration.js` for user-supplied segments | CISO |
+| Reachability for another OS user | `checkSandboxAccess` in `packages/holding/src/sandbox-access.js` | CISO |
+| Child-process environment | `ENV_ALLOWLIST` / `baseEnv` in `packages/holding/src/runner/spawn.js`: an allowlist, never the Owner's whole environment | CISO |
+| Git command allowlisting | `isAllowedGit` in `packages/holding/src/landing-hook.js` (no `-c`, aliases or chaining) | CISO |
+| Configurable amounts | `scripts/lib/limits.js` (`null` = no cap; §16.1) | CTO |
+| Overdue `DECISION BY` detection | `scripts/lib/overdue.js` | EM |
+| Bus message parse and build | `parseBusMessage` in `packages/protocol/src/bus-parser.js` | Staff Engineer |
+| Role resolution | `resolveRole` in `packages/protocol/src/roles.js` (aliases, whole-word and unambiguous partial match, no silent fallthrough) | Staff Engineer |
+| Citation line-range bounds | `parseLineRanges` in `scripts/lib/claims-quality.js` | Test Engineer |
+| Generated view kept in sync with its source | `scripts/split-protocol.js --check`, `scripts/gen-agents.js --check` | Coordinator |
+| Proving a gate bites | `scripts/lib/mutate.js --gates` with `project/context/spec/mutants.json` | Test Engineer |
+| Proof checked at a commit SHA | `verifyProof` / `findRevert` in `packages/holding/src/proofs.js`; `landingConformance` in `packages/holding/src/runner/conformance.js` | Mario |
 
 **Adding to the registry:** Any agent may propose an addition via `RATCHET-CANDIDATE` Bus message to Mario. Mario reviews, confirms the solution is deterministic and well-known, and adds it. The Coordinator logs the registry update to `engineering-log.md`.
 

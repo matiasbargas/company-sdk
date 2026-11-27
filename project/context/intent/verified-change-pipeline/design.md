@@ -1,7 +1,7 @@
 # Verified Change Pipeline: design (draft for the Owner)
 
 **Prepared by:** Greg (CEO), from a CTO, Mario, Test Engineer and red-team consultation (2026-11-26) · **Release:** v2026.Q2.3
-**Status:** BUILT, Phases 1–6 in one push (Owner approval and "move ahead", 2026-11-26). Uncommitted on `main`. Open items: RT-s37-prop (shrinking), RT-s37-registry, RT-s37-baseline, RT-s37-ci and RT-s37-f3, listed in protocol §37. RT-s37-landing closed 2026-11-26.
+**Status:** BUILT, Phases 1–6 in one push (Owner approval and "move ahead", 2026-11-26). Uncommitted on `main`. All return tickets closed 2026-11-27. Dispatch waits on precondition P4 (10 recorded office-day runs).
 **Owner directive:** "validations and formal verifications across, less work for human until PR time." Model checking uses a dependency-free Node checker (Owner choice, 2026-11-26).
 **Proposed protocol home:** new §37 (§33 is reserved for the bet lifecycle, §36 for the portfolio orchestrator draft).
 

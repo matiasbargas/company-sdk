@@ -194,3 +194,29 @@ claims:
       - { file: scripts/lib/prop.js, lines: "1-40" }
       - { file: scripts/lib/test-properties.js, lines: "1-40" }
     conformance: [cap-sdk-props-001]
+
+  - id: cap-sdk-factory-004
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "scripts/lib/revert-baseline.js measures the agent revert rate (trailer-marked agent commits reverted by git revert) and the fix-up rate (a fix commit touching the same files within limits.factoryFixupWindow); the outer loop freezes when the live revert rate exceeds limits.factoryRevertFreeze."
+    acceptance:
+      given: "a repo with two agent commits, one reverted and one followed by a fix"
+      when: "measure(repo, { window: 5 })"
+      then: "revert 1 of 2, fix-up 1 of 2; with window 0 no fix-up"
+    sources:
+      - { file: scripts/lib/revert-baseline.js, lines: "1-30" }
+    conformance: [cap-sdk-factory-004]
+
+  - id: cap-sdk-factory-005
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "scripts/lib/office-day-runs.js records each office-day run and calls it stable when the last 10 runs fall on distinct dates with no errors (protocol §37.8 precondition 4)."
+    acceptance:
+      given: "ten recorded runs, then a repeated date, then one errored run"
+      when: "stability(root, 10)"
+      then: "stable only for ten distinct error-free dates"
+    sources:
+      - { file: scripts/lib/office-day-runs.js, lines: "1-30" }
+    conformance: [cap-sdk-factory-005]

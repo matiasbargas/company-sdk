@@ -186,6 +186,21 @@ for (const file of [...codeFiles.map(f => ({ file: f, code: true })), ...HARNESS
 }
 check(excuseHits.length === 0, `excuse prose without a ticket id: ${excuseHits.slice(0, 5).join(', ')}`, `${excuseHits.length} line(s); name the ticket, or quote the phrase if it is an example`);
 
+// ── 10. Workflows carry no machine paths (ratchet class hardcoded-runtime-value) ─
+// Twelve sealed workflows hardcode an absolute home path (history 2026-11-13). They are listed by
+// name; a new or edited workflow may not add one, and a listed file that is cleaned must leave the
+// list, so the list only shrinks.
+const LEGACY_MACHINE_PATHS = new Set([
+  'continuous-improvement-substrate-v0.1.js', 'fix-schema-enforcement-gap-v0.1.js', 'idea-execution-v0.1.js',
+  'loop-deepen-and-retro.js', 'market-prioritization-v0.1.js', 'office-day-v0.1.js', 'pre-commit-guardrails-v0.1.js',
+  'protocol-32-seal-v0.1.js', 'retrospective-v0.1.js', 'retrospective.js', 'sdlc-state-machine-v0.1.js', 'v02-calibration-test-v0.1.js',
+]);
+for (const f of fs.readdirSync(path.join(root, 'workflows')).filter(n => n.endsWith('.js'))) {
+  const hasPath = /['"`]\/(Users|home)\/[^'"`]+/.test(read(`workflows/${f}`));
+  if (LEGACY_MACHINE_PATHS.has(f)) check(hasPath, `workflows/${f} no longer hardcodes a machine path: remove it from LEGACY_MACHINE_PATHS`);
+  else check(!hasPath, `workflows/${f} hardcodes a machine path; pass the project root in args instead`);
+}
+
 // ── 8. Enforcement claims ──────────────────────────────────────────────────────
 // A claim is a sentence asserting that a tool enforces something. It passes if it carries an
 // explicit gap marker, or if a registry entry below maps it to code that exists. New claims fail

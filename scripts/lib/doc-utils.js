@@ -2,6 +2,8 @@
 
 const fs = require('fs');
 const path = require('path');
+// Section lookup has one implementation, in the context package (ratchet F-168).
+const { findSectionIndex, findHeadingInRange, getSectionLevel, findSectionEnd } = require('../../packages/context/src/markdown');
 
 /**
  * Parse named args from an argv-style array.
@@ -22,18 +24,9 @@ function parseOptions(args, startIndex) {
 /**
  * Infer a project domain from a role name.
  */
+// One role registry: the protocol package (ratchet F-169). Unknown roles map to 'general'.
 function inferDomain(role) {
-  const r = (role || '').toLowerCase();
-  if (['cto', 'mario', 'chief engineer', 'staff engineer', 'em', 'engineer'].some(k => r.includes(k))) return 'engineering';
-  if (['pm', 'cmo', 'cro'].some(k => r.includes(k))) return 'product';
-  if (['clo', 'ciso'].some(k => r.includes(k))) return 'legal-security';
-  if (['cfo'].some(k => r.includes(k))) return 'finance';
-  if (['designer', 'ux researcher'].some(k => r.includes(k))) return 'design';
-  if (['ceo', 'coordinator', 'greg'].some(k => r.includes(k))) return 'strategy';
-  if (['cdo'].some(k => r.includes(k))) return 'data';
-  if (['coo'].some(k => r.includes(k))) return 'operations';
-  if (['chro'].some(k => r.includes(k))) return 'people';
-  return 'general';
+  return require('../../packages/protocol/src/roles').inferDomain(role);
 }
 
 /**
@@ -71,33 +64,6 @@ function writeFile(filePath, content, dryRun) {
  * - "## Finance (CFO) > Pending"
  *                        → "Pending" searched only inside "## Finance (CFO)".
  */
-function findSectionIndex(lines, heading) {
-  const parts = String(heading).split(/\s+>\s+/);
-  let from = 0;
-  let to = lines.length;
-  let idx = -1;
-  for (const part of parts) {
-    idx = findHeadingInRange(lines, part, from, to);
-    if (idx === -1) return -1;
-    from = idx + 1;
-    to = findSectionEnd(lines, idx);
-  }
-  return idx;
-}
-
-function findHeadingInRange(lines, heading, from, to) {
-  const hashes = heading.trim().match(/^(#+)\s/);
-  const wantLevel = hashes ? hashes[1].length : 0;
-  const wantText = heading.toLowerCase().replace(/^#+\s*/, '').trim();
-  for (let i = from; i < to; i++) {
-    const level = getSectionLevel(lines[i]);
-    if (level === 0) continue;
-    if (wantLevel && level !== wantLevel) continue;
-    if (lines[i].toLowerCase().replace(/^#+\s*/, '').trim() === wantText) return i;
-  }
-  return -1;
-}
-
 /**
  * For a missing "## Parent > Child" path: ensure the parent exists (scaffolded with the
  * standard Pending / In Progress / Done / Blocked children) and return the updated lines.
@@ -133,24 +99,10 @@ function scaffoldSectionPath(lines, heading) {
 /**
  * Get the heading level of a markdown line.
  */
-function getSectionLevel(line) {
-  const match = line.match(/^(#+)\s/);
-  return match ? match[1].length : 0;
-}
 
 /**
  * Find the end index of a section (exclusive).
  */
-function findSectionEnd(lines, startIndex) {
-  const startLevel = getSectionLevel(lines[startIndex]);
-  for (let i = startIndex + 1; i < lines.length; i++) {
-    const level = getSectionLevel(lines[i]);
-    if (level > 0 && level <= startLevel) {
-      return i;
-    }
-  }
-  return lines.length;
-}
 
 /**
  * Update a single metric value in the Metrics table of team.md.
