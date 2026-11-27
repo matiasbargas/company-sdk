@@ -19,7 +19,7 @@ A change names the capability ids it adds or changes. A claim may name its expec
 
 ### 37.4 Findings ratchet
 
-A Mario, Guardian, Staff Engineer or red-team finding is recorded in `record/ratchet/ledger.jsonl` with one disposition: `CHECK <ref>`, `REGISTRY <ref>`, or `UNENCODABLE <reason>; <revisit trigger>`. A finding class seen twice with no `CHECK` raises an error in the health report (`scripts/lib/health-checks/ratchet.js`). Mario owns the ledger. Recording existing findings into the ledger is not yet built (RT-s37-registry).
+A Mario, Guardian, Staff Engineer or red-team finding is recorded in `record/ratchet/ledger.jsonl` with one disposition: `CHECK <ref>`, `REGISTRY <ref>`, or `UNENCODABLE <reason>; <revisit trigger>`. A finding class seen twice with no `CHECK` raises an error in the health report (`scripts/lib/health-checks/ratchet.js`). Mario owns the ledger. The ledger holds the 2026-11-26 findings with their dispositions; mining older `history.md` corrections and the Known Solution Registry rows is not yet built (RT-s37-registry).
 
 ### 37.5 Excuses are not prose
 
@@ -49,4 +49,4 @@ Until 1 and 3 are met, `factory-triggers.js` reports `dispatch: BLOCKED`.
 
 ### 37.10 Mutation testing
 
-`scripts/lib/mutate.js` (`npm run mutate`) plants one change per mutant in a copy of the tree and runs the test that claims the behaviour. A surviving mutant is a test to strengthen, or an `UNENCODABLE` disposition. Mutants live in `project/context/spec/mutants.json`. The runner is not in `npm test`, and scheduling it weekly is not yet built (RT-s37-ci).
+`scripts/lib/mutate.js` (`npm run mutate`) plants one change per mutant in a copy of the tree and runs the test that claims the behaviour. A surviving mutant is a test to strengthen, or an `UNENCODABLE` disposition. Mutants live in `project/context/spec/mutants.json`. Gate mutants (`"gate": true`, run with `npm run gates`) each plant one violation a static gate must catch: excuse prose, an empty coverage tag, an id-less gap marker, an unregistered enforcement claim, a statechart deadlock, a Mario gate that skips its content checks. They run at PR time (`pr-packet.js --run-tests`, `factory.js finish`) and in the outer loop, where a survivor is a trigger. A gate that stops catching its planted violation does not pass silently. Full mutation runs are not in `npm test`, and scheduling them weekly is not yet built (RT-s37-ci).

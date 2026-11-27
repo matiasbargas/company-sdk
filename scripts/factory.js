@@ -44,12 +44,14 @@ if (cmd === 'finish') {
   const dirty = git(wt, 'status', '--porcelain');
   if (dirty) die(`worktree has uncommitted changes; commit them on ${branch} first`);
   const tests = spawnSync('npm', ['test', '--silent'], { cwd: wt, encoding: 'utf8', timeout: 900000, env: { ...process.env, CI: '1' } });
+  const gates = spawnSync('npm', ['run', 'gates', '--silent'], { cwd: wt, encoding: 'utf8', timeout: 900000 });
+  const green = tests.status === 0 && gates.status === 0;
   const packetFile = path.join(wtRoot, `${slug}.PR-PACKET.md`);
   const packet = spawnSync(process.execPath, [path.join(wt, 'scripts', 'pr-packet.js'), '--base', 'main', '--out', packetFile], { cwd: wt, encoding: 'utf8' });
   if (packet.status !== 0) die(`could not write the packet: ${packet.stderr}`);
-  console.log(`  ${tests.status === 0 ? '✓' : '✗'}  suite at ${branch}: ${tests.status === 0 ? 'green' : 'RED'}`);
+  console.log(`  ${green ? '✓' : '✗'}  suite and gate mutants at ${branch}: ${green ? 'green' : 'RED'}`);
   console.log(`  ✓  packet: ${packetFile}`);
   console.log('     The Owner reviews the packet, then decides. To open a draft PR (not run automatically):');
   console.log(`     git -C ${wt} push -u origin ${branch} && gh pr create --draft --base main --head ${branch} --title "${slug}" --body-file ${packetFile}`);
-  process.exit(tests.status === 0 ? 0 : 1);
+  process.exit(green ? 0 : 1);
 }

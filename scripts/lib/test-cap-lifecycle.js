@@ -262,6 +262,11 @@ try {
     const log = git(P, 'log', '--format=%s%n%b');
     assert(git(P, 'rev-list', '--count', 'HEAD') === '1' && log.startsWith('feat: initialize demo-proj with team-sdk'), 'exactly one initial commit "feat: initialize <name> with team-sdk"');
     assert(log.includes(`Squad: startup | Type: product | Release: ${RELEASE}`) && log.includes('Source: vision.md'), 'commit body records squad, type, release, source');
+    // §37.9: the Document-First Gate is installed in the generated repo, by absolute path to the SDK.
+    const hook = path.join(P, '.githooks', 'commit-msg');
+    assert(exists(hook) && (fs.statSync(hook).mode & 0o111) !== 0 && read(hook).includes(path.join(SDK, 'scripts', 'hooks', 'map-gate.js')), 'init installs an executable commit-msg gate that runs the SDK map-gate by absolute path');
+    assert(git(P, 'config', 'core.hooksPath') === '.githooks', 'init points core.hooksPath at .githooks after the initial commit');
+    assert(exists(path.join(P, 'context', 'spec', 'project', 'claims.yaml')), 'init ships the starter claims (the project Feature Map)');
     assert(git(P, 'status', '--porcelain') === '', 'working tree is clean after init (generated files are committed)');
     const d = tmp('init-nogit');
     run('init.js', ['ng', '--output', path.join(d, 'p'), '--no-git']);

@@ -3,7 +3,10 @@
 /**
  * factory-triggers.js — the outer loop, report-only (design §7, P4.3). Dispatches nothing.
  *
- *   node scripts/factory-triggers.js [--run-tests] [--mutate]
+ *   node scripts/factory-triggers.js [--run-tests] [--mutate] [--no-gates]
+ *
+ * Gate mutants (npm run gates) run by default: a gate that no longer catches its planted
+ * violation is a trigger (ratchet class check-does-not-bite).
  *
  * Evaluates the v1 triggers (red suite, coverage gate, surviving mutants, repeated ratchet classes)
  * and the §37.8 preconditions for dispatch. Dispatch stays BLOCKED until every precondition is
@@ -28,6 +31,10 @@ if (argv.includes('--run-tests')) {
 }
 const cov = sh(process.execPath, [path.join(root, 'scripts/lib/test-capability-coverage.js')]);
 if (cov.status !== 0) triggers.push({ trigger: 'coverage gate', ticket: 'capability coverage gate failing; restore the pinned behaviour' });
+if (!argv.includes('--no-gates')) {
+  const g = sh(process.execPath, [path.join(root, 'scripts/lib/mutate.js'), '--gates']);
+  for (const l of g.stdout.split('\n').filter(l => /SURVIVED|NOT_APPLIED/.test(l))) triggers.push({ trigger: 'gate does not bite', ticket: l.trim() });
+}
 if (argv.includes('--mutate')) {
   const m = sh(process.execPath, [path.join(root, 'scripts/lib/mutate.js')]);
   for (const l of m.stdout.split('\n').filter(l => /SURVIVED/.test(l))) triggers.push({ trigger: 'surviving mutant', ticket: l.trim() });

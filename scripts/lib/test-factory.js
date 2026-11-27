@@ -36,7 +36,7 @@ const run = (script, args = []) => spawnSync(process.execPath, [path.join(SCRIPT
 
 // @covers cap-sdk-factory-003
 {
-  const r = run('factory-triggers.js');
+  const r = run('factory-triggers.js', ['--no-gates']);
   assert(/report only/.test(r.stdout) && /dispatch: BLOCKED/.test(r.stdout), 'the outer loop is report-only while §37.8 preconditions are unmet');
   assert(/P3 revert baseline/.test(r.stdout) && /P4 office-day/.test(r.stdout), 'the unmet preconditions are named');
 }

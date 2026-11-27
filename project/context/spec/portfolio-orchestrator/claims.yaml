@@ -241,7 +241,7 @@ claims:
       - given: "a commit whose suite exits 3, and a commit whose suite exits 0"
         when: "verifyProof runs with capability_conformance and a testCommand"
         then: "the failing commit is refused with the exit code; the passing commit holds; git status stays clean"
-    sources: [{file: src/proofs.js, section: "CHECKERS.capability_conformance"}]
+    sources: [{file: packages/holding/src/proofs.js, section: "CHECKERS.capability_conformance"}]
     conformance: [cap-po-proof-004]
 
   - id: cap-po-conform-001
@@ -253,7 +253,7 @@ claims:
       - given: "a done session whose HEAD suite exits 3, under a sandbox"
         when: "the run finalizes"
         then: "the run is failed with conformance_failed; a green suite passes; without a sandbox nothing runs"
-    sources: [{file: src/runner/conformance.js, section: "landingConformance"}]
+    sources: [{file: packages/holding/src/runner/conformance.js, section: "landingConformance"}]
     conformance: [cap-po-conform-001]
 
   - id: cap-po-proof-003

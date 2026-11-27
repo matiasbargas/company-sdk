@@ -647,3 +647,16 @@ claims:
       - file: packages/memory/src/store.js
         lines: 16-40
     conformance: [cap-sess-memory-001]
+
+  - id: cap-sess-gate-005
+    kind: capability
+    status: built
+    proof: assertion
+    statement: "The Mario gate refuses an entry missing any one of: named alternative, reversal cost, near misses, invariants; only COMPLETED clears (protocol §37.4)."
+    acceptance:
+      given: "a COMPLETED Mario Gate entry with exactly one required field removed"
+      when: "sdk-gate-check <dir> --mario"
+      then: "exit 1, and the error names the missing field"
+    sources:
+      - { file: scripts/gate-check.js, lines: "170-215" }
+    conformance: [cap-sess-gate-005]

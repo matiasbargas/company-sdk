@@ -101,7 +101,7 @@ claims:
       when: "ratchetCheck runs (sdk-health)"
       then: "an error names the class and its count; a CHECK in the class clears it"
     sources:
-      - { file: scripts/lib/health-checks/ratchet.js, lines: "1-60" }
+      - { file: scripts/lib/health-checks/ratchet.js, lines: "1-55" }
     conformance: [cap-sdk-ratchet-001]
 
   - id: cap-sdk-ratchet-002
@@ -113,7 +113,7 @@ claims:
       when: "sdk-health runs"
       then: "the claims-quality notices and issues still appear"
     sources:
-      - { file: scripts/lib/health-checks/claims-quality.js, lines: "1-20" }
+      - { file: scripts/lib/health-checks/claims-quality.js, lines: "1-17" }
     conformance: [cap-sdk-ratchet-002]
 
   - id: cap-sdk-verify-001

@@ -38,5 +38,59 @@
     "search": "if (accepts.some(h => h.negated)) return 'overridden';",
     "replace": "if (accepts.some(h => h.negated)) return 'accepted';",
     "test": "node scripts/lib/test-properties.js"
+  },
+  {
+    "id": "gate-excuse-prose",
+    "claim": "cap-sdk-docs-001",
+    "gate": true,
+    "file": "scripts/lib/prop.js",
+    "search": "'use strict';",
+    "replace": "'use strict';\n// for now, skip the shrinking step",
+    "test": "node scripts/lib/test-docs-consistency.js"
+  },
+  {
+    "id": "gate-empty-coverage-tag",
+    "claim": "cap-sdk-capabilities-001",
+    "gate": true,
+    "file": "scripts/lib/test-activity.js",
+    "search": "console.log(`  activity: ${passed} passed, ${failed} failed`);",
+    "replace": "// @covers cap-sdk-staleness-001\n{ const unused = 1; void unused; }\nconsole.log(`  activity: ${passed} passed, ${failed} failed`);",
+    "test": "node scripts/lib/test-capability-coverage.js"
+  },
+  {
+    "id": "gate-idless-gap-marker",
+    "claim": "cap-sdk-docs-001",
+    "gate": true,
+    "file": "protocol.md",
+    "search": "## 37. Verified Change Pipeline\n",
+    "replace": "## 37. Verified Change Pipeline\n\nThe gate audit is not yet built.\n",
+    "test": "node scripts/lib/test-docs-consistency.js"
+  },
+  {
+    "id": "gate-unregistered-enforcement-claim",
+    "claim": "cap-sdk-docs-001",
+    "gate": true,
+    "file": "protocol.md",
+    "search": "## 37. Verified Change Pipeline\n",
+    "replace": "## 37. Verified Change Pipeline\n\n`sdk-health` flags orphan widgets.\n",
+    "test": "node scripts/lib/test-docs-consistency.js"
+  },
+  {
+    "id": "gate-statechart-deadlock",
+    "claim": "cap-sdk-verify-001",
+    "gate": true,
+    "file": "project/context/spec/sdk-core/iteration.statechart.json",
+    "search": "\"terminal\": [",
+    "replace": "\"terminal_disabled\": [",
+    "test": "node scripts/verify.js"
+  },
+  {
+    "id": "gate-mario-content-skipped",
+    "claim": "cap-sess-gate-005",
+    "gate": true,
+    "file": "scripts/gate-check.js",
+    "search": "if (!/Named alternative:",
+    "replace": "if (false && !/Named alternative:",
+    "test": "node scripts/lib/test-gate-content.js"
   }
 ]

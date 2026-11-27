@@ -53,8 +53,9 @@ function claimsDiff() {
 function testResult() {
   if (!runTests) return null;
   const r = spawnSync('npm', ['test', '--silent'], { cwd: root, encoding: 'utf8', timeout: 900000, env: { ...process.env, CI: '1' } });
-  const failing = `${r.stdout}${r.stderr}`.split('\n').filter(l => /✗|\b[1-9]\d* failed\b/.test(l)).slice(0, 10);
-  return { ok: r.status === 0, failing };
+  const g = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'mutate.js'), '--gates'], { cwd: root, encoding: 'utf8', timeout: 900000 });
+  const failing = `${r.stdout}${r.stderr}${g.stdout}`.split('\n').filter(l => /✗|\b[1-9]\d* failed\b|SURVIVED|NOT_APPLIED/.test(l)).slice(0, 10);
+  return { ok: r.status === 0 && g.status === 0, failing };
 }
 
 function build() {
@@ -79,8 +80,8 @@ function build() {
     ...(cls.statusChanges.length ? cls.statusChanges.map(s => `- Status: ${s}`) : ['- Status changes: none']),
     '',
     '## Verification',
-    tests === null ? '- Test suite: not run in this packet (`--run-tests` runs `npm test` at HEAD)'
-      : `- Test suite at HEAD: ${tests.ok ? 'GREEN' : 'RED'}${tests.failing.length ? `\n${tests.failing.map(l => `  - ${l.trim()}`).join('\n')}` : ''}`,
+    tests === null ? '- Test suite: not run in this packet (`--run-tests` runs `npm test` and `npm run gates` at HEAD)'
+      : `- Test suite and gate mutants at HEAD: ${tests.ok ? 'GREEN' : 'RED'}${tests.failing.length ? `\n${tests.failing.map(l => `  - ${l.trim()}`).join('\n')}` : ''}`,
     '- Re-run: `npm test`, `node scripts/verify.js` (statecharts), `node scripts/lib/mutate.js` (mutation on claims)',
     '',
     '## Diff',

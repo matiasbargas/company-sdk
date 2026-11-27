@@ -3,7 +3,10 @@
 /**
  * mutate.js — mutation testing for capability claims (design §10 P2.3). Dependency-free.
  *
- *   node scripts/lib/mutate.js [--mutants <file>] [--only <claim-id>]
+ *   node scripts/lib/mutate.js [--mutants <file>] [--only <claim-id>] [--gates]
+ *
+ * --gates runs only the mutants marked "gate": true. Each plants a violation a static gate must
+ * catch, so the gates are proven to bite (ratchet class check-does-not-bite). Cheap; in npm test.
  *
  * Each mutant plants one change in a copy of the repo and runs the test that claims to pin the
  * behaviour. If the test still passes, the mutant SURVIVED: the test does not bite. A survivor is
@@ -63,7 +66,8 @@ if (!fs.existsSync(mutantsFile)) {
   console.log(`  mutation: no mutants file at ${path.relative(root, mutantsFile)}`);
   process.exit(0);
 }
-const mutants = JSON.parse(fs.readFileSync(mutantsFile, 'utf8')).filter(m => !only || m.claim === only);
+const gatesOnly = argv.includes('--gates');
+const mutants = JSON.parse(fs.readFileSync(mutantsFile, 'utf8')).filter(m => (!only || m.claim === only) && (!gatesOnly || m.gate === true));
 const tally = { KILLED: 0, SURVIVED: 0, NOT_APPLIED: 0 };
 for (const m of mutants) {
   const r = runMutant(m);

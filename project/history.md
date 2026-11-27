@@ -849,3 +849,12 @@ The single-agent B5 verification blocks were re-run as four independent sessions
 - **Coverage gate caught its own author:** the first property test tagged a block with no assertion, and `test-capability-coverage` failed on it. The test now asserts explicitly.
 - **Still open:** RT-s37-registry (ledger seeding and Known Solution Registry rows), RT-s37-baseline (revert baseline and office-day runs need real manual runs), RT-s37-ci (scheduled mutation runs and a generated project's test command need a decision on CI), RT-s37-f3. Dispatch remains BLOCKED on precondition 3 (revert baseline).
 - **Evidence:** `npm test` exit 0; holding suite 1320 passed; capability coverage 1074 passed.
+
+## SDK-CHANGE — gates proven to bite; ratchet ledger seeded (2026-11-27)
+**Made by:** Greg (CEO), Owner-directed ("continue") · **Release:** v2026.Q2.3 · **Tag:** SDK-CHANGE · **Reversible:** YES
+- **Ratchet class `check-does-not-bite` hit its second occurrence four times over:** the coverage plant missed, the excuse check dead twice, `sdk-verify` green at its state cap, and the Mario gate tests passing with a content check disabled. Disposition: CHECK, six gate mutants (`npm run gates`), one per static gate. They run at PR time (`pr-packet --run-tests`, `factory finish`) and in the outer loop. They are not in `npm test`, which takes ~200 s today and would gain ~73 s.
+- **The gate mutants found a real gap on their first run:** with the named-alternative check disabled, the Mario gate tests still passed. Fixed with `scripts/lib/test-gate-content.js` (one case per required field; `cap-sess-gate-005`).
+- **Ledger seeded:** `project/record/ratchet/ledger.jsonl` holds 14 findings in 11 classes from 2026-11-26. One is UNENCODABLE (prose deferral, with a revisit trigger); every other ref exists. `sdk-health` reports no repeated class without a CHECK.
+- **Pinned what was only checked by hand:** `sdk-init` installs the commit gate (executable hook, absolute SDK path, `core.hooksPath`) and the starter claims (`test-cap-lifecycle.js`).
+- **`sdk-health` caught four bad citations in my own new claims** (paths not from the repo root; line ranges past end of file). Fixed: 329/329 resolve.
+- **Still open:** RT-s37-registry (older history mining, Known Solution Registry rows), RT-s37-baseline, RT-s37-ci, RT-s37-prop (shrinking), RT-s37-f3.
